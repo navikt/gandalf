@@ -38,5 +38,3 @@ requests:
   memory: 480Mi
 envFrom:
   secret: security-token-service-t4
-
-
