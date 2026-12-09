@@ -1,0 +1,1483 @@
+{
+  "apiVersion": "dashboard.grafana.app/v1",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "security-token-service"
+  },
+  "spec": {
+    "title": "Security Token Service (gandalf)",
+    "uid": "security-token-service",
+    "description": "Availability, token API, token outcomes, dependencies and JVM for the STS. Panels match the rules in .nais/alerts.yml.",
+    "editable": false,
+    "graphTooltip": 1,
+    "refresh": "1m",
+    "schemaVersion": 39,
+    "tags": [
+      "sts",
+      "gandalf",
+      "plattformsikkerhet"
+    ],
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "timezone": "browser",
+    "links": [
+      {
+        "title": "Source",
+        "type": "link",
+        "url": "https://github.com/navikt/gandalf",
+        "targetBlank": true
+      }
+    ],
+    "templating": {
+      "list": [
+        {
+          "name": "datasource",
+          "label": "Cluster",
+          "type": "datasource",
+          "query": "prometheus",
+          "refresh": 1,
+          "current": {
+            "text": "prod-fss",
+            "value": "prod-fss"
+          },
+          "options": [],
+          "description": "Prometheus data source for the cluster that runs the STS, such as prod-fss or dev-fss."
+        },
+        {
+          "name": "app",
+          "label": "App",
+          "type": "query",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "refresh": 1,
+          "sort": 1,
+          "definition": "label_values(up{namespace=\"aura\", app=~\"security-token-service.*\"}, app)",
+          "query": {
+            "query": "label_values(up{namespace=\"aura\", app=~\"security-token-service.*\"}, app)",
+            "refId": "app"
+          },
+          "current": {
+            "text": "security-token-service",
+            "value": "security-token-service"
+          },
+          "options": [],
+          "description": "security-token-service, or security-token-service-t4 in dev-fss."
+        }
+      ]
+    },
+    "panels": [
+      {
+        "id": 1,
+        "type": "row",
+        "title": "Availability",
+        "collapsed": false,
+        "gridPos": {
+          "h": 1,
+          "w": 24,
+          "x": 0,
+          "y": 0
+        },
+        "panels": []
+      },
+      {
+        "id": 2,
+        "type": "stat",
+        "title": "Metrics targets up",
+        "description": "Share of STS scrape targets that respond, matching the ApplicationDown alert. No targets is No data, not 100%.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 4,
+          "w": 4,
+          "x": 0,
+          "y": 1
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percentunit",
+            "noValue": "No targets",
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "red",
+                  "value": null
+                },
+                {
+                  "color": "green",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "colorMode": "value",
+          "graphMode": "none",
+          "textMode": "value",
+          "reduceOptions": {
+            "calcs": [
+              "lastNotNull"
+            ],
+            "fields": "",
+            "values": false
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "avg(up{namespace=\"aura\", app=\"$app\", job=\"nais-system/monitoring-apps-tenant\"})",
+            "instant": true,
+            "range": false
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "type": "stat",
+        "title": "Ingress probe",
+        "description": "Share of ingress health probes that succeed, matching the STSIngressDown alert.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 4,
+          "w": 4,
+          "x": 4,
+          "y": 1
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percentunit",
+            "noValue": "No probes",
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "red",
+                  "value": null
+                },
+                {
+                  "color": "green",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "colorMode": "value",
+          "graphMode": "none",
+          "textMode": "value",
+          "reduceOptions": {
+            "calcs": [
+              "lastNotNull"
+            ],
+            "fields": "",
+            "values": false
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "avg(probe_success{namespace=\"aura\", app=\"$app\", job=\"probe/nais-system/nais-probes-ingresses-tenant\"})",
+            "instant": true,
+            "range": false
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "type": "stat",
+        "title": "Token API 5xx (10m)",
+        "description": "Share of token API requests that returned HTTP 5xx over the last 10 minutes. STSHighTokenApiErrorRate warns above 5% with at least 5 errors.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 4,
+          "w": 4,
+          "x": 8,
+          "y": 1
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "noValue": "No traffic",
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "green",
+                  "value": null
+                },
+                {
+                  "color": "orange",
+                  "value": 1
+                },
+                {
+                  "color": "red",
+                  "value": 5
+                }
+              ]
+            },
+            "decimals": 1
+          },
+          "overrides": []
+        },
+        "options": {
+          "colorMode": "value",
+          "graphMode": "none",
+          "textMode": "value",
+          "reduceOptions": {
+            "calcs": [
+              "lastNotNull"
+            ],
+            "fields": "",
+            "values": false
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "100 * sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\", status=~\"5..\"}[10m])) / sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[10m]))",
+            "instant": true,
+            "range": false
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "type": "stat",
+        "title": "Signing certificate",
+        "description": "Lowest days remaining reported for the SAML signing certificate. CertificateExpiringSoon warns below 10. Expired certificates report 1.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 4,
+          "w": 4,
+          "x": 12,
+          "y": 1
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "d",
+            "noValue": "No data",
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "red",
+                  "value": null
+                },
+                {
+                  "color": "orange",
+                  "value": 10
+                },
+                {
+                  "color": "green",
+                  "value": 30
+                }
+              ]
+            },
+            "decimals": 0
+          },
+          "overrides": []
+        },
+        "options": {
+          "colorMode": "value",
+          "graphMode": "none",
+          "textMode": "value",
+          "reduceOptions": {
+            "calcs": [
+              "lastNotNull"
+            ],
+            "fields": "",
+            "values": false
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "min(keystore_cert_days_remaining{namespace=\"aura\", app=\"$app\"})",
+            "instant": true,
+            "range": false
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "type": "stat",
+        "title": "Requests per second",
+        "description": "Token API requests per second across all replicas over the last 5 minutes.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 4,
+          "w": 4,
+          "x": 16,
+          "y": 1
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps",
+            "noValue": "No traffic",
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "text",
+                  "value": null
+                }
+              ]
+            },
+            "decimals": 2
+          },
+          "overrides": []
+        },
+        "options": {
+          "colorMode": "value",
+          "graphMode": "none",
+          "textMode": "value",
+          "reduceOptions": {
+            "calcs": [
+              "lastNotNull"
+            ],
+            "fields": "",
+            "values": false
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[5m]))",
+            "instant": true,
+            "range": false
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "type": "stat",
+        "title": "Replicas",
+        "description": "Number of STS pods with a scrape target.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 4,
+          "w": 4,
+          "x": 20,
+          "y": 1
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "none",
+            "noValue": "0",
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "red",
+                  "value": null
+                },
+                {
+                  "color": "green",
+                  "value": 2
+                }
+              ]
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "colorMode": "value",
+          "graphMode": "none",
+          "textMode": "value",
+          "reduceOptions": {
+            "calcs": [
+              "lastNotNull"
+            ],
+            "fields": "",
+            "values": false
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "count(up{namespace=\"aura\", app=\"$app\"})",
+            "instant": true,
+            "range": false
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "type": "table",
+        "title": "Scrape targets by job",
+        "description": "Every up series for the app with its job label. Use this to confirm the job values that the ApplicationDown alert selects on.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 6,
+          "w": 12,
+          "x": 0,
+          "y": 5
+        },
+        "fieldConfig": {
+          "defaults": {},
+          "overrides": []
+        },
+        "options": {
+          "showHeader": true
+        },
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {
+                "Time": true
+              }
+            }
+          }
+        ],
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "max by (job, pod) (up{namespace=\"aura\", app=\"$app\"})",
+            "instant": true,
+            "range": false,
+            "format": "table"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "type": "table",
+        "title": "Ingress probes by job",
+        "description": "Every probe_success series for the app with its job label. Use this to confirm the job value that the STSIngressDown alert selects on.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 6,
+          "w": 12,
+          "x": 12,
+          "y": 5
+        },
+        "fieldConfig": {
+          "defaults": {},
+          "overrides": []
+        },
+        "options": {
+          "showHeader": true
+        },
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {
+                "Time": true
+              }
+            }
+          }
+        ],
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "max by (job, ingress, instance) (probe_success{namespace=\"aura\", app=\"$app\"})",
+            "instant": true,
+            "range": false,
+            "format": "table"
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "type": "row",
+        "title": "Token API",
+        "collapsed": false,
+        "gridPos": {
+          "h": 1,
+          "w": 24,
+          "x": 0,
+          "y": 11
+        },
+        "panels": []
+      },
+      {
+        "id": 11,
+        "type": "timeseries",
+        "title": "Requests by route",
+        "description": "Token API requests per second by route.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 12
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false
+            },
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum by (uri) (rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval]))",
+            "legendFormat": "{{uri}}"
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "type": "timeseries",
+        "title": "Responses by status",
+        "description": "Token API responses per second by HTTP status. Authentication failures rejected before routing are recorded with uri UNKNOWN and are shown separately.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 12
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false,
+              "stacking": {
+                "mode": "normal",
+                "group": "A"
+              }
+            },
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum by (status) (rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval]))",
+            "legendFormat": "{{status}}"
+          },
+          {
+            "refId": "B",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=\"UNKNOWN\", status=\"401\"}[$__rate_interval]))",
+            "legendFormat": "401 before routing"
+          }
+        ]
+      },
+      {
+        "id": 13,
+        "type": "timeseries",
+        "title": "HTTP 5xx ratio",
+        "description": "Share of token API requests that returned HTTP 5xx over a 10-minute window, as evaluated by STSHighTokenApiErrorRate. The dashed line is the 5% threshold.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 20
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false,
+              "thresholdsStyle": {
+                "mode": "dashed"
+              }
+            },
+            "color": {
+              "mode": "palette-classic"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "green",
+                  "value": null
+                },
+                {
+                  "color": "red",
+                  "value": 5
+                }
+              ]
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "100 * sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\", status=~\"5..\"}[10m])) / sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[10m]))",
+            "legendFormat": "5xx %"
+          }
+        ]
+      },
+      {
+        "id": 14,
+        "type": "timeseries",
+        "title": "Average and max latency by route",
+        "description": "Mean latency (sum / count) and the highest single request latency by route. The app does not publish histograms, so percentiles are not available.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 20
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false
+            },
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum by (uri) (rate(http_server_requests_seconds_sum{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval])) / sum by (uri) (rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval]))",
+            "legendFormat": "avg {{uri}}"
+          },
+          {
+            "refId": "B",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "max by (uri) (http_server_requests_seconds_max{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"})",
+            "legendFormat": "max {{uri}}"
+          }
+        ]
+      },
+      {
+        "id": 15,
+        "type": "row",
+        "title": "Token outcomes",
+        "collapsed": false,
+        "gridPos": {
+          "h": 1,
+          "w": 24,
+          "x": 0,
+          "y": 28
+        },
+        "panels": []
+      },
+      {
+        "id": 16,
+        "type": "timeseries",
+        "title": "Successful issuance and exchange",
+        "description": "Tokens issued or exchanged per second, by application counter.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 29
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ops",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false
+            },
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_oidctokenOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "oidctokenOk"
+          },
+          {
+            "refId": "B",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_samlTokenOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "samlTokenOk"
+          },
+          {
+            "refId": "C",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_wsSamlTokenOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "wsSamlTokenOk"
+          },
+          {
+            "refId": "D",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_wsExchangeOidcTokenOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "wsExchangeOidcTokenOk"
+          },
+          {
+            "refId": "E",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_exchangeDifiTokenOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "exchangeDifiTokenOk"
+          }
+        ]
+      },
+      {
+        "id": 17,
+        "type": "timeseries",
+        "title": "Rejected and failed requests",
+        "description": "NotOk counts rejected requests, such as invalid input or untrusted tokens. Error counts unexpected failures.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 29
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ops",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false
+            },
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_oidctokenNotOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "oidctokenNotOk"
+          },
+          {
+            "refId": "B",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_oidctokenError_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "oidctokenError"
+          },
+          {
+            "refId": "C",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_oidctoken2NotOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "oidctoken2NotOk"
+          },
+          {
+            "refId": "D",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_oidctoken2Error_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "oidctoken2Error"
+          },
+          {
+            "refId": "E",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_samlTokenNotOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "samlTokenNotOk"
+          },
+          {
+            "refId": "F",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_samlTokenError_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "samlTokenError"
+          },
+          {
+            "refId": "G",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_exchangeTokenNotOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "exchangeTokenNotOk"
+          },
+          {
+            "refId": "H",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_wsSamlTokenNotOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "wsSamlTokenNotOk"
+          },
+          {
+            "refId": "I",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_wsExchangeOidcTokenNotOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "wsExchangeOidcTokenNotOk"
+          },
+          {
+            "refId": "J",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(securitytokenservice_exchangeDifiTokenNotOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "exchangeDifiTokenNotOk"
+          }
+        ]
+      },
+      {
+        "id": 18,
+        "type": "timeseries",
+        "title": "Top consumers",
+        "description": "The 10 service users that receive the most OIDC tokens.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 24,
+          "x": 0,
+          "y": 37
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ops",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false
+            },
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "topk(10, sum by (srvbruker) (rate(securitytokenservice_tokens_issued_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval])))",
+            "legendFormat": "{{srvbruker}}"
+          }
+        ]
+      },
+      {
+        "id": 19,
+        "type": "row",
+        "title": "Dependencies",
+        "collapsed": false,
+        "gridPos": {
+          "h": 1,
+          "w": 24,
+          "x": 0,
+          "y": 45
+        },
+        "panels": []
+      },
+      {
+        "id": 20,
+        "type": "timeseries",
+        "title": "LDAP latency",
+        "description": "Mean and max LDAP bind latency. LDAP authenticates every service user request.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 46
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false
+            },
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(requests_latency_ldap_seconds_sum{namespace=\"aura\", app=\"$app\"}[$__rate_interval])) / sum(rate(requests_latency_ldap_seconds_count{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "avg"
+          },
+          {
+            "refId": "B",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "max(requests_latency_ldap_seconds_max{namespace=\"aura\", app=\"$app\"})",
+            "legendFormat": "max"
+          }
+        ]
+      },
+      {
+        "id": 21,
+        "type": "timeseries",
+        "title": "Endpoint handler latency",
+        "description": "Mean latency recorded by the application timers for each endpoint.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 46
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false
+            },
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(requests_latency_seconds_token_seconds_sum{namespace=\"aura\", app=\"$app\"}[$__rate_interval])) / sum(rate(requests_latency_seconds_token_seconds_count{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "token"
+          },
+          {
+            "refId": "B",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(requests_latency_seconds_token_2_seconds_sum{namespace=\"aura\", app=\"$app\"}[$__rate_interval])) / sum(rate(requests_latency_seconds_token_2_seconds_count{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "token2"
+          },
+          {
+            "refId": "C",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(requests_latency_seconds_samltoken_seconds_sum{namespace=\"aura\", app=\"$app\"}[$__rate_interval])) / sum(rate(requests_latency_seconds_samltoken_seconds_count{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "samltoken"
+          },
+          {
+            "refId": "D",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(requests_latency_seconds_token_exchange_seconds_sum{namespace=\"aura\", app=\"$app\"}[$__rate_interval])) / sum(rate(requests_latency_seconds_token_exchange_seconds_count{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "token/exchange"
+          },
+          {
+            "refId": "E",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(requests_latency_seconds_ws_samltoken_seconds_sum{namespace=\"aura\", app=\"$app\"}[$__rate_interval])) / sum(rate(requests_latency_seconds_ws_samltoken_seconds_count{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "ws/samltoken"
+          },
+          {
+            "refId": "F",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(requests_latency_seconds_jwks_seconds_sum{namespace=\"aura\", app=\"$app\"}[$__rate_interval])) / sum(rate(requests_latency_seconds_jwks_seconds_count{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "jwks"
+          },
+          {
+            "refId": "G",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(rate(requests_latency_token_exchangedifi_seconds_sum{namespace=\"aura\", app=\"$app\"}[$__rate_interval])) / sum(rate(requests_latency_token_exchangedifi_seconds_count{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
+            "legendFormat": "token/exchangedifi"
+          }
+        ]
+      },
+      {
+        "id": 22,
+        "type": "row",
+        "title": "JVM - per replica",
+        "collapsed": false,
+        "gridPos": {
+          "h": 1,
+          "w": 24,
+          "x": 0,
+          "y": 54
+        },
+        "panels": []
+      },
+      {
+        "id": 23,
+        "type": "timeseries",
+        "title": "Heap used",
+        "description": "JVM heap in use per pod.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 8,
+          "x": 0,
+          "y": 55
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "bytes",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false
+            },
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum by (pod) (jvm_memory_used_bytes{namespace=\"aura\", app=\"$app\", area=\"heap\"})",
+            "legendFormat": "{{pod}}"
+          }
+        ]
+      },
+      {
+        "id": 24,
+        "type": "timeseries",
+        "title": "CPU",
+        "description": "Process CPU usage per pod, as a share of the cores available to the JVM.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 8,
+          "x": 8,
+          "y": 55
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percentunit",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false
+            },
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "max by (pod) (process_cpu_usage{namespace=\"aura\", app=\"$app\"})",
+            "legendFormat": "{{pod}}"
+          }
+        ]
+      },
+      {
+        "id": 25,
+        "type": "timeseries",
+        "title": "Live threads",
+        "description": "JVM live threads per pod.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 8,
+          "x": 16,
+          "y": 55
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "none",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false
+            },
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "max by (pod) (jvm_threads_live_threads{namespace=\"aura\", app=\"$app\"})",
+            "legendFormat": "{{pod}}"
+          }
+        ]
+      }
+    ]
+  }
+}

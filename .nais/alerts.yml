@@ -42,10 +42,10 @@ spec:
         - alert: STSHighTokenApiErrorRate
           expr: >
             (
-              100 * sum by (app, namespace, k8s_cluster_name) (increase(http_server_requests_seconds_count{app="security-token-service", namespace="aura", uri=~"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?", status=~"5.."}[10m]))
-              / sum by (app, namespace, k8s_cluster_name) (increase(http_server_requests_seconds_count{app="security-token-service", namespace="aura", uri=~"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?"}[10m]))
+              100 * sum by (app, namespace, k8s_cluster_name) (increase(http_server_requests_seconds_count{app="security-token-service", namespace="aura", uri=~"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?", status=~"5.."}[10m]))
+              / sum by (app, namespace, k8s_cluster_name) (increase(http_server_requests_seconds_count{app="security-token-service", namespace="aura", uri=~"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?"}[10m]))
             ) > 5
-            and sum by (app, namespace, k8s_cluster_name) (increase(http_server_requests_seconds_count{app="security-token-service", namespace="aura", uri=~"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?", status=~"5.."}[10m])) >= 5
+            and sum by (app, namespace, k8s_cluster_name) (increase(http_server_requests_seconds_count{app="security-token-service", namespace="aura", uri=~"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?", status=~"5.."}[10m])) >= 5
           for: 5m
           annotations:
             summary: "STS token endpoints are returning HTTP 5xx"
