@@ -10,6 +10,7 @@ import mu.KotlinLogging
 import no.nav.gandalf.config.LdapConfig
 import org.springframework.stereotype.Component
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicInteger
 
 private val log = KotlinLogging.logger { }
 
@@ -38,8 +39,12 @@ class LDAPConnectionSetup(
 
     internal var retryInterval: Duration = DEFAULT_RETRY_INTERVAL
 
+    internal val connectionAttempts = AtomicInteger()
+
+    internal var openPool: () -> LDAPConnectionPool = ::openLdapsPool
+
     init {
-        connect()
+        connect(force = true)
     }
 
     val connectionOk: Boolean get() = currentPool() != null
@@ -50,34 +55,46 @@ class LDAPConnectionSetup(
 
     val testPassword = ldapConfig.srvTestPassword
 
-    private fun currentPool(): LDAPConnectionPool? = ldapConnectionPool ?: connectIfDue()
+    private fun currentPool(): LDAPConnectionPool? = ldapConnectionPool ?: connect(force = false)
 
-    private fun connectIfDue(): LDAPConnectionPool? {
-        val last = lastAttemptNanos
-        return if (last == null || System.nanoTime() - last >= retryInterval.toNanos()) connect() else null
-    }
+    private fun retryDue(): Boolean = lastAttemptNanos.let { it == null || System.nanoTime() - it >= retryInterval.toNanos() }
 
-    private fun connect(): LDAPConnectionPool? =
-        synchronized(lock) {
+    /**
+     * Creates the pool unless it exists. Unless [force] is set, an attempt is made only when the retry interval has
+     * passed since the previous attempt ended. The interval is checked again under the lock, so requests that waited
+     * for a failed attempt do not start another one straight away.
+     */
+    private fun connect(force: Boolean): LDAPConnectionPool? {
+        if (!force && !retryDue()) return null
+        return synchronized(lock) {
             ldapConnectionPool?.let { return it }
-            lastAttemptNanos = System.nanoTime()
+            if (!force && !retryDue()) return null
+            connectionAttempts.incrementAndGet()
             try {
-                val connection = LDAPConnection(SSLUtil(TrustAllTrustManager()).createSSLSocketFactory(), connectOptions)
-                try {
-                    connection.connect(ldapConfig.url, ldapConfig.port)
-                    LDAPConnectionPool(connection, NUM_CONNECTIONS).also {
-                        ldapConnectionPool = it
-                        log.info { "Successfully connected to $ldapConfig" }
-                    }
-                } catch (e: LDAPException) {
-                    connection.close()
-                    throw e
+                openPool().also {
+                    ldapConnectionPool = it
+                    log.info { "Successfully connected to $ldapConfig" }
                 }
             } catch (e: LDAPException) {
                 log.error { "LDAP operations against $ldapConfig will fail until the connection succeeds, next attempt in $retryInterval - $e" }
                 null
+            } finally {
+                // measured from the end of the attempt, so a slow failure does not use up the interval
+                lastAttemptNanos = System.nanoTime()
             }
         }
+    }
+
+    private fun openLdapsPool(): LDAPConnectionPool {
+        val connection = LDAPConnection(SSLUtil(TrustAllTrustManager()).createSSLSocketFactory(), connectOptions)
+        try {
+            connection.connect(ldapConfig.url, ldapConfig.port)
+            return LDAPConnectionPool(connection, NUM_CONNECTIONS)
+        } catch (e: LDAPException) {
+            connection.close()
+            throw e
+        }
+    }
 
     override fun close() {
         log.debug { "Closing ldap connection $ldapConfig" }

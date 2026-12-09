@@ -1,6 +1,7 @@
 package no.nav.gandalf.ldap
 
 import com.unboundid.ldap.sdk.LDAPException
+import com.unboundid.ldap.sdk.ResultCode
 import no.nav.gandalf.config.LdapConfig
 import no.nav.gandalf.metric.ApplicationMetric
 import no.nav.gandalf.model.User
@@ -9,6 +10,9 @@ import org.junit.jupiter.api.assertThrows
 import org.springframework.boot.test.context.SpringBootTest
 import java.net.ServerSocket
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @SpringBootTest
 class LdapTest {
@@ -59,6 +63,30 @@ class LdapTest {
             assert(LDAPAuthentication(setup).result(user = User("srvPDP", "password")))
             setup.close()
         }
+    }
+
+    @Test
+    fun `concurrent requests make one connection attempt per retry interval`() {
+        val port = ServerSocket(0).use { it.localPort }
+        val setup = LDAPConnectionSetup(ldapConfig = ldapConfig(port))
+        // a slow failing connect, so requests arriving during the attempt wait on it
+        setup.openPool = {
+            Thread.sleep(300)
+            throw LDAPException(ResultCode.CONNECT_ERROR, "unreachable")
+        }
+        setup.retryInterval = Duration.ofMillis(200)
+        Thread.sleep(250)
+
+        val threads = 16
+        val start = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(threads)
+        val results = (1..threads).map { pool.submit<Boolean> { start.await().let { setup.connectionOk } } }
+        start.countDown()
+        results.forEach { assert(!it.get(10, TimeUnit.SECONDS)) }
+        pool.shutdown()
+
+        // one attempt at startup and one after the interval, however many requests raced for it
+        assert(setup.connectionAttempts.get() == 2) { "attempts: ${setup.connectionAttempts.get()}" }
     }
 
     @Test
