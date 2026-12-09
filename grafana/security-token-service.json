@@ -402,7 +402,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "100 * (sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\", status=~\"5..\"}[10m])) or vector(0)) / sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[10m]))",
+            "expr": "100 * (sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?\", status=~\"5..\"}[10m])) or vector(0)) / sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?\"}[10m]))",
             "instant": true,
             "range": false
           }
@@ -530,7 +530,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "sum(rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[5m]))",
+            "expr": "sum(rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?\"}[5m]))",
             "instant": true,
             "range": false
           }
@@ -1141,7 +1141,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "sum by (uri) (rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval]))",
+            "expr": "sum by (uri) (rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval]))",
             "legendFormat": "{{uri}}"
           }
         ]
@@ -1199,7 +1199,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "sum by (status) (rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval]))",
+            "expr": "sum by (status) (rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval]))",
             "legendFormat": "{{status}}"
           },
           {
@@ -1278,7 +1278,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "100 * (sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\", status=~\"5..\"}[10m])) or vector(0)) / sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[10m]))",
+            "expr": "100 * (sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?\", status=~\"5..\"}[10m])) or vector(0)) / sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?\"}[10m]))",
             "legendFormat": "5xx %"
           }
         ]
@@ -1332,7 +1332,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "sum by (uri) (rate(http_server_requests_seconds_sum{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval])) / sum by (uri) (rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval]))",
+            "expr": "sum by (uri) (rate(http_server_requests_seconds_sum{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval])) / sum by (uri) (rate(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?\"}[$__rate_interval]))",
             "legendFormat": "avg {{uri}}"
           },
           {
@@ -1341,7 +1341,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "max by (uri) (http_server_requests_seconds_max{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"})",
+            "expr": "max by (uri) (http_server_requests_seconds_max{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/validate|samltoken/validate|ws/samltoken)/?\"})",
             "legendFormat": "max {{uri}}"
           }
         ]
@@ -1464,15 +1464,6 @@
             },
             "expr": "sum(rate(securitytokenservice_wsExchangeOidcTokenOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
             "legendFormat": "wsExchangeOidcTokenOk"
-          },
-          {
-            "refId": "H",
-            "datasource": {
-              "type": "prometheus",
-              "uid": "${datasource}"
-            },
-            "expr": "sum(rate(securitytokenservice_exchangeDifiTokenOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
-            "legendFormat": "exchangeDifiTokenOk"
           }
         ]
       },
@@ -1599,15 +1590,6 @@
             },
             "expr": "sum(rate(securitytokenservice_wsExchangeOidcTokenNotOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
             "legendFormat": "wsExchangeOidcTokenNotOk"
-          },
-          {
-            "refId": "J",
-            "datasource": {
-              "type": "prometheus",
-              "uid": "${datasource}"
-            },
-            "expr": "sum(rate(securitytokenservice_exchangeDifiTokenNotOk_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
-            "legendFormat": "exchangeDifiTokenNotOk"
           }
         ]
       },
@@ -2165,15 +2147,6 @@
             },
             "expr": "sum(rate(requests_latency_seconds_jwks_seconds_sum{namespace=\"aura\", app=\"$app\"}[$__rate_interval])) / sum(rate(requests_latency_seconds_jwks_seconds_count{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
             "legendFormat": "jwks"
-          },
-          {
-            "refId": "G",
-            "datasource": {
-              "type": "prometheus",
-              "uid": "${datasource}"
-            },
-            "expr": "sum(rate(requests_latency_token_exchangedifi_seconds_sum{namespace=\"aura\", app=\"$app\"}[$__rate_interval])) / sum(rate(requests_latency_token_exchangedifi_seconds_count{namespace=\"aura\", app=\"$app\"}[$__rate_interval]))",
-            "legendFormat": "token/exchangedifi"
           }
         ]
       },
