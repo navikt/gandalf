@@ -103,6 +103,23 @@ jobs:
           TIMEOUT: 15m
           TELEMETRY: ${{ needs.build.outputs.telemetry }}
 
+  deploy-dev-sts-token-probe:
+    name: Deploy STS token probe to NAIS dev
+    needs: [build, deploy-dev]
+    if: "github.ref == 'refs/heads/master'"
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+      - uses: nais/deploy/actions/deploy@366155d39100be89109902c3c86e9559320240c0 # ratchet:nais/deploy/actions/deploy@v2
+        env:
+          CLUSTER: dev-fss
+          RESOURCE: .nais/sts-token-probe-dev.yml,.nais/sts-token-probe-alert-dev.yml
+          VAR: image=${{ needs.build.outputs.image }}
+          TIMEOUT: 15m
+          TELEMETRY: ${{ needs.build.outputs.telemetry }}
+
   deploy-prod:
     name: Deploy to NAIS prod
     needs: [build, deploy-dev, deploy-dev-t4]

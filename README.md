@@ -258,8 +258,8 @@ An alert fires when a keystore certificate has fewer than 30 days remaining.
 
 ### Synthetic token probe
 
-The optional `sts-token-probe` Naisjob checks OIDC → SAML → OIDC every five minutes in `dev-fss`. It uses the STS image and is not deployed by the standard workflow.
+The optional `sts-token-probe` Naisjob checks OIDC → SAML → OIDC every five minutes in `dev-fss`. It uses the STS image and is deployed with its alert by the `deploy-dev-sts-token-probe` job in `deploy.yml` after the dev deployment.
 
-1. Provision the job-only Nais secret `sts-token-probe` in `aura` with `STS_PROBE_USERNAME` and `STS_PROBE_PASSWORD` for a dedicated, non-personal LDAP service account. Verify the account and its lockout and password rotation policy before enabling the schedule.
-2. Deploy `.nais/sts-token-probe-dev.yml` to `dev-fss` with the built STS image. Check that a run succeeds through the dev ingress with TLS verification enabled. The probe logs only the failing stage and error category. Set `STS_PROBE_BASE_URL` to target another STS, for example a local instance at `http://localhost:8080/rest/v1/sts/`.
-3. Deploy `.nais/sts-token-probe-alert-dev.yml` after the first successful run. It warns after 15 minutes without a successful run or without CronJob telemetry. On repeated authentication failures, remove the scheduled job until the credentials are corrected. To disable the probe, remove its alert first, then the job.
+1. Before the first deploy from master, provision the job-only Nais secret `sts-token-probe` in `aura` with `STS_PROBE_USERNAME` and `STS_PROBE_PASSWORD` for a dedicated, non-personal LDAP service account. Verify the account and its lockout and password rotation policy before enabling the schedule.
+2. The workflow deploys `.nais/sts-token-probe-dev.yml` to `dev-fss` with the built STS image. Check that the first run succeeds through the dev ingress with TLS verification enabled. The probe logs only the failing stage and error category. Set `STS_PROBE_BASE_URL` to target another STS, for example a local instance at `http://localhost:8080/rest/v1/sts/`.
+3. The workflow deploys `.nais/sts-token-probe-alert-dev.yml` in the same step. It warns after 15 minutes without a successful run or without CronJob telemetry. On repeated authentication failures, remove the scheduled job until the credentials are corrected. To disable the probe, remove the deploy job from `deploy.yml`, then delete the alert and the Naisjob from `dev-fss`.
