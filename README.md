@@ -255,3 +255,11 @@ The Grafana dashboard is defined in `.nais/grafana-dashboard.json`.
 
 Alerts are defined in `.nais/alerts.yml` and deployed to dev and prod environments.
 An alert fires when a keystore certificate has fewer than 30 days remaining.
+
+### Synthetic token probe
+
+The optional `sts-token-probe` Naisjob checks OIDC → SAML → OIDC every five minutes in `dev-fss`. It uses the STS image and is not deployed by the standard workflow.
+
+1. Provision the job-only Nais secret `sts-token-probe` in `aura` with `STS_PROBE_USERNAME` and `STS_PROBE_PASSWORD` for a dedicated, non-personal LDAP service account. Verify the account and its lockout and password rotation policy before enabling the schedule.
+2. Deploy `.nais/sts-token-probe-dev.yml` to `dev-fss` with the built STS image. Check that a run succeeds through the dev ingress with TLS verification enabled. The probe logs only the failing stage and error category.
+3. Deploy `.nais/sts-token-probe-alert-dev.yml` after the first successful run. It warns after 15 minutes without a successful run or without CronJob telemetry. On repeated authentication failures, remove the scheduled job until the credentials are corrected. To disable the probe, remove its alert first, then the job.

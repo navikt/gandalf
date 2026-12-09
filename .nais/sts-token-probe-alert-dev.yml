@@ -1,0 +1,25 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sts-token-probe-alert
+  namespace: aura
+  labels:
+    team: plattformsikkerhet
+spec:
+  groups:
+    - name: sts-token-probe
+      rules:
+        - alert: STSTokenProbeNoSuccess
+          expr: >
+            time() - (
+              max by (namespace, cronjob, k8s_cluster_name) (kube_cronjob_status_last_successful_time{namespace="aura", cronjob="sts-token-probe", k8s_cluster_name="dev-fss"})
+              or max by (namespace, cronjob, k8s_cluster_name) (kube_cronjob_created{namespace="aura", cronjob="sts-token-probe", k8s_cluster_name="dev-fss"})
+            ) > 15 * 60
+            or absent_over_time(kube_cronjob_info{namespace="aura", cronjob="sts-token-probe", k8s_cluster_name="dev-fss"}[15m])
+          annotations:
+            summary: "STS token probe has not reported success in dev-fss"
+            consequence: "OIDC to SAML to OIDC may be failing even if STS health checks pass"
+            action: "Check the latest sts-token-probe Job in namespace aura. If the Job is missing, check the CronJob and its metrics"
+          labels:
+            severity: warning
+            namespace: aura

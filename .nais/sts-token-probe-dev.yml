@@ -1,0 +1,29 @@
+apiVersion: nais.io/v1
+kind: Naisjob
+metadata:
+  name: sts-token-probe
+  namespace: aura
+  labels:
+    team: aura
+spec:
+  image: "{{ image }}"
+  command: ["java", "-jar", "/app/app.jar", "--sts-token-probe"]
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  backoffLimit: 0
+  activeDeadlineSeconds: 90
+  restartPolicy: Never
+  envFrom:
+    - secret: sts-token-probe
+  accessPolicy:
+    inbound:
+      rules: []
+    outbound:
+      external:
+        - host: security-token-service.nais.preprod.local
+  resources:
+    requests:
+      cpu: 15m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
