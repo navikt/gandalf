@@ -15,7 +15,8 @@ import kotlin.system.exitProcess
 internal typealias FormPost = (endpoint: String, fields: Map<String, String>) -> String
 
 internal object StsTokenProbe {
-    private val base = URI.create("https://security-token-service.nais.preprod.local/rest/v1/sts/")
+    private const val DEFAULT_BASE_URL = "https://security-token-service.nais.preprod.local/rest/v1/sts/"
+    private val base = baseUri(System.getenv("STS_PROBE_BASE_URL"))
     private val timeout = Duration.ofSeconds(10)
     private val mapper = ObjectMapper()
     private const val ACCESS_TOKEN = "urn:ietf:params:oauth:token-type:access_token"
@@ -59,6 +60,8 @@ internal object StsTokenProbe {
             }
         println("STS token probe: OIDC to SAML to OIDC succeeded")
     }
+
+    internal fun baseUri(configured: String?): URI = URI.create(configured?.takeIf { it.isNotBlank() }?.let { if (it.endsWith("/")) it else "$it/" } ?: DEFAULT_BASE_URL)
 
     internal fun basicAuthorization(
         username: String?,

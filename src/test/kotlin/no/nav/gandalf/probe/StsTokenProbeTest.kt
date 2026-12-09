@@ -70,6 +70,17 @@ class StsTokenProbeTest {
     }
 
     @Test
+    fun `targets the dev STS unless a base URL is configured`() {
+        assertEquals("https://security-token-service.nais.preprod.local/rest/v1/sts/", StsTokenProbe.baseUri(null).toString())
+        assertEquals("https://security-token-service.nais.preprod.local/rest/v1/sts/", StsTokenProbe.baseUri(" ").toString())
+        assertEquals("http://localhost:8080/rest/v1/sts/", StsTokenProbe.baseUri("http://localhost:8080/rest/v1/sts").toString())
+        assertEquals(
+            "http://localhost:8080/rest/v1/sts/token/exchange",
+            StsTokenProbe.baseUri("http://localhost:8080/rest/v1/sts/").resolve("token/exchange").toString(),
+        )
+    }
+
+    @Test
     fun `builds a basic authorization header from valid credentials`() {
         assertEquals("Basic dXNlcjpwYXNz", StsTokenProbe.basicAuthorization("user", "pass"))
     }
