@@ -255,9 +255,9 @@ The Grafana dashboard is defined in `.nais/grafana-dashboard.json`.
 
 Alerts are defined in `.nais/alerts.yml` and deployed to dev and prod environments.
 
-| Alert                      | Severity | Fires when                                                                          |
-|----------------------------|----------|-------------------------------------------------------------------------------------|
-| `ApplicationDown`          | critical | No STS replica can be scraped for 5 minutes                                         |
-| `STSIngressDown`           | critical | The ingress health probe fails for 5 minutes                                        |
-| `STSHighTokenApiErrorRate` | warning  | More than 5% of token API requests (and at least 5) return HTTP 5xx over 10 minutes |
-| `CertificateExpiringSoon`  | warning  | The SAML signing certificate has fewer than 10 days remaining for 1 hour            |
+| Alert                      | Severity | Fires when                                                                                         |
+|----------------------------|----------|----------------------------------------------------------------------------------------------------|
+| `ApplicationDown`          | critical | No STS replica can be scraped for 5 minutes                                                        |
+| `STSIngressDown`           | critical | The ingress health probe fails for 5 minutes                                                       |
+| `STSHighTokenApiErrorRate` | warning  | More than 5% of token API requests (and at least 5) return HTTP 5xx over 10 minutes, for 5 minutes |
+| `CertificateExpiringSoon`  | warning  | The SAML signing certificate (including T4) has fewer than 10 days remaining for 1 hour            |

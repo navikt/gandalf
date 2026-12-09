@@ -59,7 +59,7 @@ spec:
         - alert: CertificateExpiringSoon
           expr: >
             min by (app, namespace, k8s_cluster_name, key_alias)
-            (keystore_cert_days_remaining{app="security-token-service", namespace="aura"}) < 10
+            (keystore_cert_days_remaining{app=~"security-token-service|security-token-service-t4", namespace="aura"}) < 10
           for: 1h
           annotations:
             summary: "STS SAML signing certificate needs renewal"
