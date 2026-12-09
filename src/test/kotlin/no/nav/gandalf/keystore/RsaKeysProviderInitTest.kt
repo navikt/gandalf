@@ -33,7 +33,7 @@ class RsaKeysProviderInitTest {
 
         val threads = 16
         val start = CountDownLatch(1)
-        val keyIds = Collections.synchronizedSet(mutableSetOf<String>())
+        val keyIds = Collections.synchronizedList(mutableListOf<String>())
         val failures = Collections.synchronizedList(mutableListOf<Throwable>())
         val pool = Executors.newFixedThreadPool(threads)
         repeat(threads) {
@@ -44,10 +44,11 @@ class RsaKeysProviderInitTest {
         }
         start.countDown()
         pool.shutdown()
-        pool.awaitTermination(1, TimeUnit.MINUTES)
+        withClue("all requests finished within the timeout") { pool.awaitTermination(1, TimeUnit.MINUTES) shouldBe true }
 
         withClue("failures: ${failures.map { it.toString().take(200) }}") { failures.shouldBeEmpty() }
-        keyIds shouldHaveSize 1
+        keyIds shouldHaveSize threads
+        keyIds.toSet() shouldHaveSize 1
         jdbcTemplate.queryForObject("SELECT COUNT(*) FROM RSAKEYS", Int::class.java) shouldBe 1
     }
 }
