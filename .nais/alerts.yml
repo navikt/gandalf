@@ -64,7 +64,7 @@ spec:
           annotations:
             summary: "STS cannot reach LDAP"
             consequence: "Service users cannot authenticate, so STS rejects token requests with HTTP 401"
-            action: "Check the LDAP gateway and network access from STS. If LDAP was unreachable when the pods started, restart them: STS connects to LDAP only at startup"
+            action: "Check the LDAP gateway and network access from STS. If failures continue after LDAP is back, restart the pods"
             message: "{{ printf \"%.0f\" $value }} authentications failed because LDAP was unavailable in the last 5 minutes"
           labels:
             severity: critical
