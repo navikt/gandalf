@@ -21,16 +21,13 @@ import no.nav.gandalf.api.Util.tokenHeaders
 import no.nav.gandalf.api.Util.unauthorizedResponse
 import no.nav.gandalf.api.Util.userDetails
 import no.nav.gandalf.metric.ApplicationMetric
-import no.nav.gandalf.model.AccessTokenResponse
 import no.nav.gandalf.model.ErrorDescriptiveResponse
-import no.nav.gandalf.model.ErrorResponse
 import no.nav.gandalf.model.ExchangeTokenResponse
 import no.nav.gandalf.service.ExchangeTokenService
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -178,78 +175,6 @@ class TokenExchangeController {
             }
         } finally {
             sample.stop(ApplicationMetric.requestLatencyTokenExchange)
-        }
-    }
-
-    @Operation(summary = "DIFI Mmaskinporten TOKEN -> OIDC", security = [SecurityRequirement(name = "BasicAuth")])
-    @ApiResponses(
-        value = [
-            ApiResponse(
-                responseCode = "200",
-                description = "Issued OIDC Token",
-                content = [
-                    (
-                        Content(
-                            mediaType = "application/json",
-                            schema = Schema(implementation = AccessTokenResponse::class),
-                        )
-                    ),
-                ],
-            ),
-            ApiResponse(
-                responseCode = "401",
-                description = INVALID_CLIENT,
-                content = [Content(schema = Schema(implementation = ErrorDescriptiveResponse::class))],
-            ),
-            ApiResponse(
-                responseCode = "400",
-                description = INVALID_REQUEST,
-                content = [Content(schema = Schema(implementation = ErrorDescriptiveResponse::class))],
-            ),
-            ApiResponse(
-                responseCode = "500",
-                description = INTERNAL_SERVER_ERROR,
-                content = [Content()],
-            ),
-        ],
-    )
-    @PostMapping("/token/exchangedifi", "/token/exchangedifi/")
-    fun exchangeDIFIOIDCToken(
-        @Parameter(
-            description = "Base64Encoded DIFI Access Token.",
-            required = true,
-        )
-        @RequestHeader("token", required = true)
-        difiToken: String?,
-    ): ResponseEntity<Any> {
-        val sample2 = Timer.start(ApplicationMetric.meterRegistry())
-        try {
-            log.info("Exchange difi token to oidc token")
-            try {
-                require(userDetails() == "srvDatapower") { "Client is Unauthorized for this endpoint" }
-            } catch (e: Throwable) {
-                ApplicationMetric.exchangeDIFINotOk.increment()
-                return unauthorizedResponse(e, e.message!!)
-            }
-            if (difiToken.isNullOrEmpty()) {
-                val errorMessage = "Exchange difi token called with null or empty difi token"
-                log.error(errorMessage)
-                ApplicationMetric.exchangeDIFINotOk.increment()
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ErrorResponse(errorMessage))
-            }
-            return try {
-                val oidcToken = issuer.exchangeDifiTokenToOidc(difiToken)
-                ApplicationMetric.exchangeDIFIOk.increment()
-                ResponseEntity
-                    .status(HttpStatus.OK)
-                    .headers(tokenHeaders)
-                    .body(AccessTokenResponse(oidcToken))
-            } catch (e: Throwable) {
-                ApplicationMetric.exchangeDIFINotOk.increment()
-                badRequestResponse("Failed to exchange difi token to oidc token: " + e.message)
-            }
-        } finally {
-            sample2.stop(ApplicationMetric.requestLatencyTokenExchangeDIFI)
         }
     }
 }

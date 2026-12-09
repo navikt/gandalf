@@ -13,16 +13,6 @@ import java.nio.file.Path
 internal const val OPENAM_RESPONSE_FILENAME = "openam-jwks.json"
 internal const val OPENAM_JWKS_URL = "/isso/oauth2/connect/jwk_uri"
 
-internal const val DIFI_JWKS_URL = "/jwk.json"
-internal const val DIFI_RESPONSE_FILENAME = "difi-oidc-jwks.json"
-internal const val DIFI_CONFIG_URL = "/.well-known/openid-configuration"
-internal const val DIFI_CONFIG_FILENAME = "difi-oidc-configuration.json"
-
-internal const val DIFI_MASKINPORTEN_CONFIG_URL = "/.well-known/oauth-authorization-server"
-internal const val DIFI_MASKINPORTEN_JWKS_URL = "/jwk"
-internal const val DIFI_MASKINPORTEN_JWKS_FILENAME = "difi-maskinporten-jwks.json"
-internal const val DIFI_MASKINPORTEN_CONFIG_FILENAME = "difi-maskinporten-configuration.json"
-
 internal const val AZUREAD_JWKS_FILENAME = "azuread-jwks.json"
 internal const val AZUREAD_JWKS_URL = "/discovery/v2.0/keys"
 

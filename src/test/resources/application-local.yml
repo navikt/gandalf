@@ -30,10 +30,6 @@ application:
     issuer:
       openam: https://isso-t.adeo.no:443/isso/oauth2
       azuread: https://login.microsoftonline.com/966ac572-f5b7-4bbe-aa88-c76419c0f851/v2.0
-    configuration:
-      difi:
-        oidc: http:localhost:1113/difioidc
-        maskinporten: http:localhost:1113/difimaskinporten
   jwks:
     endpoint:
       openam: http:localhost:1113/openam

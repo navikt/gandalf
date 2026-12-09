@@ -17,10 +17,6 @@ class ExternalIssuer(
     val issuerAzureAd: String,
     @param:Value("\${application.jwks.endpoint.azuread}")
     val jwksEndpointAzuread: String,
-    @param:Value("\${application.external.configuration.difi.oidc}")
-    val configurationDIFIOIDCUrl: String,
-    @param:Value("\${application.external.configuration.difi.maskinporten}")
-    val configurationDIFIMaskinportenUrl: String,
     @param:Value("\${token.x.well.known.url}")
     val configurationTokenX: String,
 )
