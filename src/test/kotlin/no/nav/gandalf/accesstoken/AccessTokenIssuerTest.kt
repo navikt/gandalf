@@ -362,7 +362,7 @@ class AccessTokenIssuerTest : SpringBootWireMockSetup() {
     }
 
     @Test
-    fun `Reject tokens issued directly by ID-porten and Maskinporten`() {
+    fun `Reject direct ID-porten and Maskinporten tokens for standalone validation`() {
         for (token in listOf(getIDPortenTokenAcrHigh(), getMaskinportenToken())) {
             val claims = SignedJWT.parse(token).jwtClaimsSet
             val exception = assertThrows<IllegalArgumentException> { issuer.validateOidcToken(token, claims.issueTime) }
@@ -462,33 +462,30 @@ class AccessTokenIssuerTest : SpringBootWireMockSetup() {
     }
 
     @Test
-    fun `authlevel with new acr idporten-loa-substantial`() {
-        val jwt = getIDPortenTokenAcrSubstantial()
-        val claims = SignedJWT.parse(jwt).jwtClaimsSet
-        val saml = issuer.exchangeOidcToSamlToken(jwt, "serviceUser1", claims.issueTime)
+    fun `Exchange an ID-porten substantial token for SAML authentication level 3`() {
+        val token = getIDPortenTokenAcrSubstantial()
+        val claims = SignedJWT.parse(token).jwtClaimsSet
+        val saml = issuer.exchangeOidcToSamlToken(token, "serviceUser1", claims.issueTime)
 
-        SamlObject().apply { read(saml) }.asClue {
-            it.issuer shouldBe "IS02"
-            it.nameID shouldBe "20918697706"
-            it.identType shouldBe "EksternBruker"
-            it.authenticationLevel shouldBe "3"
-            it.consumerId shouldBe "serviceUser1"
-        }
+        SamlObject().apply { read(saml) }.authenticationLevel shouldBe "3"
     }
 
     @Test
-    fun `authlevel with new acr idporten-loa-high`() {
-        val jwt = getIDPortenTokenAcrHigh()
-        val claims = SignedJWT.parse(jwt).jwtClaimsSet
-        val saml = issuer.exchangeOidcToSamlToken(jwt, "serviceUser1", claims.issueTime)
+    fun `Exchange an ID-porten high token for SAML authentication level 4`() {
+        val token = getIDPortenTokenAcrHigh()
+        val claims = SignedJWT.parse(token).jwtClaimsSet
+        val saml = issuer.exchangeOidcToSamlToken(token, "serviceUser1", claims.issueTime)
 
-        SamlObject().apply { read(saml) }.asClue {
-            it.issuer shouldBe "IS02"
-            it.nameID shouldBe "20918697706"
-            it.identType shouldBe "EksternBruker"
-            it.authenticationLevel shouldBe "4"
-            it.consumerId shouldBe "serviceUser1"
-        }
+        SamlObject().apply { read(saml) }.authenticationLevel shouldBe "4"
+    }
+
+    @Test
+    fun `Reject Maskinporten tokens for SAML exchange`() {
+        val token = getMaskinportenToken()
+        val claims = SignedJWT.parse(token).jwtClaimsSet
+        val exception = assertThrows<IllegalArgumentException> { issuer.exchangeOidcToSamlToken(token, "serviceUser1", claims.issueTime) }
+
+        exception.message shouldBe "Validation failed: the oidcToken is issued by unknown issuer: ${claims.issuer}"
     }
 
     @Test

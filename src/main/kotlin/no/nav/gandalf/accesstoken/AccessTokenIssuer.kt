@@ -40,6 +40,7 @@ class AccessTokenIssuer(
     final override val issuer = localIssuerConfig.issuer
     private val domain = getDomainFromIssuerURL(this.issuer)
     private lateinit var knownIssuers: MutableList<IssuerConfig>
+    private val idPortenIssuer = IssuerConfig.from(externalIssuersConfig.configurationIdPorten)
 
     @PostConstruct
     @Throws(ParseException::class)
@@ -86,12 +87,19 @@ class AccessTokenIssuer(
     fun validateOidcToken(
         oidcToken: String?,
         now: Date,
+    ): OidcObject = validateOidcToken(oidcToken, now, allowIdPorten = false)
+
+    private fun validateOidcToken(
+        oidcToken: String?,
+        now: Date,
+        allowIdPorten: Boolean,
     ): OidcObject {
         require(!oidcToken.isNullOrEmpty()) { "Validation failed: OidcToken is null or empty" }
         val oidcObj = OidcObject(oidcToken)
         oidcObj.setMaxClockSkew(localIssuerConfig.clockSkewOidc)
         val knownIssuer =
             knownIssuers.map { it }.singleOrNull { it.issuer == oidcObj.issuer }
+                ?: idPortenIssuer.takeIf { allowIdPorten && it.issuer == oidcObj.issuer }
                 ?: throw IllegalArgumentException("Validation failed: the oidcToken is issued by unknown issuer: " + oidcObj.issuer)
         oidcObj.validate(knownIssuer, now)
         return oidcObj
@@ -188,7 +196,7 @@ class AccessTokenIssuer(
         now: Date = OidcObject.toDate(ZonedDateTime.now().minusSeconds(SAML_ISSUE_SKEW_SECONDS)),
     ): String {
         log.info("Issuing SAML from JWT: exchangeOidcToSamlToken")
-        val oidcObj = validateOidcToken(token, now)
+        val oidcObj = validateOidcToken(token, now, allowIdPorten = true)
 
         return samlObject(toZonedDateTime(now)) {
             issuer = SAML_ISSUER

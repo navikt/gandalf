@@ -20,6 +20,8 @@ envs:
     value: https://login.microsoftonline.com/966ac572-f5b7-4bbe-aa88-c76419c0f851/v2.0
   - name: APPLICATION_JWKS_ENDPOINT_AZUREAD
     value: https://login.microsoftonline.com/966ac572-f5b7-4bbe-aa88-c76419c0f851/discovery/v2.0/keys
+  - name: APPLICATION_EXTERNAL_CONFIGURATION_IDPORTEN
+    value: https://test.idporten.no/.well-known/openid-configuration
   - name: SPRING_LDAP_URL
     value: ldapgw.test.local
   - name: SPRING_LDAP_PORT
@@ -36,6 +38,5 @@ requests:
   memory: 480Mi
 envFrom:
   secret: security-token-service-t4
-
 
 
