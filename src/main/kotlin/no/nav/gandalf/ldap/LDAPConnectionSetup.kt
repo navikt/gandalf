@@ -62,10 +62,12 @@ class LDAPConnectionSetup(
     /**
      * Creates the pool unless it exists. Unless [force] is set, an attempt is made only when the retry interval has
      * passed since the previous attempt ended. The interval is checked again under the lock, so requests that waited
-     * for a failed attempt do not start another one straight away.
+     * for a failed attempt do not start another one straight away. When no attempt is due, the pool is returned if
+     * another request has created it in the meantime.
      */
     private fun connect(force: Boolean): LDAPConnectionPool? {
-        if (!force && !retryDue()) return null
+        // the pool is published before lastAttemptNanos, so a request that sees a fresh attempt also sees its pool
+        if (!force && !retryDue()) return ldapConnectionPool
         return synchronized(lock) {
             ldapConnectionPool?.let { return it }
             if (!force && !retryDue()) return null
