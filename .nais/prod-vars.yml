@@ -20,6 +20,8 @@ envs:
     value: https://login.microsoftonline.com/62366534-1ec3-4962-8869-9b5535279d0b/v2.0
   - name: APPLICATION_JWKS_ENDPOINT_AZUREAD
     value: https://login.microsoftonline.com/62366534-1ec3-4962-8869-9b5535279d0b/discovery/v2.0/keys
+  - name: APPLICATION_EXTERNAL_CONFIGURATION_IDPORTEN
+    value: https://idporten.no/.well-known/openid-configuration
   - name: SPRING_LDAP_URL
     value: ldapgw.adeo.no
   - name: SPRING_LDAP_PORT

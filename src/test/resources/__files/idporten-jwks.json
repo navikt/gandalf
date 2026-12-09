@@ -1,0 +1,11 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "use": "sig",
+      "kid": "digitaliseringsdirektoratet--cert0",
+      "e": "AQAB",
+      "n": "wmdKYH8WX9n7r9yE6nuMWtZD5sn1-9FnI3Fnk-tMkEihoHP6wS64bbxYrAsguozTaS66PgzrdC0Ic58aGcpUcgCBeHxufM046p12C6i6yPmOfi1v5L6w6Qbfb70sovRUfr21xfZcgpUce9Lc8ggAzv3_t-ZY3A4JR2vWUaaHrpblvf67GvWpxxsd-hkJsxwqz-t4KK5r12eVVGaG72Tay4FN1Wzn3vlaJ0KZrjw0SnE-qDejIE52RRkZPMQ1rjgfpNDbLhK1bKZffYTlbOry7_Ox2wjJ95Yx_54ecnuEsLURb1iYRFyjT84O__Xsd7GgXltEXTCU50xQufNv09DJibIi3PjQgkjhewIhme9MktxY9wk6Cb6kQq0cH3vXEPW9tFhFzYYl1xD0u8hrZa2vMhXzVRzxJbnH6k3ZvWnZX7jntSUoX3rPQ44Lojc1kpAzZ_vnL5ux5A-hNi-PE-Z3gyggy90CeK-Jv1Hgjnq7SOsy6UEL-72bhgaboIW11_fj"
+    }
+  ]
+}

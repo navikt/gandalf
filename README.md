@@ -54,7 +54,7 @@ The Compose configuration mounts the local LDAP and keystore test resources read
 | OIDC (Issued by TokenX, `This` STS, AzureAD)        | SAML | `/rest/v1/sts/token/exchange` |                |
 | SAML token (Issued by STS(Datapower) or `This` STS) | OIDC | `/rest/v1/sts/token/exchange` |                |
 
-The legacy `POST /rest/v1/sts/token/exchangedifi` endpoint has been removed. Gandalf no longer accepts tokens issued directly by ID-porten or Maskinporten for validation or exchange. This does not affect tokens issued by TokenX on behalf of an ID-porten user.
+The legacy `POST /rest/v1/sts/token/exchangedifi` endpoint has been removed. Tokens issued directly by ID-porten are accepted only for OIDC-to-SAML exchange at `/rest/v1/sts/token/exchange` and `/rest/v1/sts/ws/samltoken`, not at `/rest/v1/sts/token/validate`. Gandalf does not accept Maskinporten tokens. TokenX support is unchanged.
 
 ### Example Request. For more info check out: `../api`
 `../rest/v1/sts/token`

@@ -27,6 +27,7 @@ application:
     passoword: password
   # External
   external:
+    configuration.idporten: https://test.idporten.no/.well-known/openid-configuration
     issuer:
       openam: https://isso-t.adeo.no:443/isso/oauth2
       azuread: https://login.microsoftonline.com/966ac572-f5b7-4bbe-aa88-c76419c0f851/v2.0

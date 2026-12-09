@@ -48,6 +48,7 @@ application:
     openam: <FROM ENV. VARS>
     azuread: <FROM ENV. VARS>
     azureb2c: <FROM ENV. VARS>
+  external.configuration.idporten: <FROM ENV. VARS>
   jwks:
     endpoint:
       openam: <FROM ENV. VARS>
