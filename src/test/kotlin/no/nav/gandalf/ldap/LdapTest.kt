@@ -6,6 +6,8 @@ import no.nav.gandalf.model.User
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.boot.test.context.SpringBootTest
+import java.net.ServerSocket
+import java.time.Duration
 
 @SpringBootTest
 class LdapTest {
@@ -41,6 +43,24 @@ class LdapTest {
     }
 
     @Test
+    fun `connects once LDAP becomes reachable after startup`() {
+        val port = ServerSocket(0).use { it.localPort }
+        val setup = LDAPConnectionSetup(ldapConfig = ldapConfig(port))
+        assert(!setup.connectionOk)
+
+        InMemoryLdap(port).use { ldapServer ->
+            ldapServer.start()
+            // the next attempt waits for the retry interval
+            assert(!setup.connectionOk)
+
+            setup.retryInterval = Duration.ZERO
+            assert(setup.connectionOk)
+            assert(LDAPAuthentication(setup).result(user = User("srvPDP", "password")))
+            setup.close()
+        }
+    }
+
+    @Test
     fun `UnAuthorized User`() {
         val ldap =
             LDAPAuthentication(
@@ -49,4 +69,15 @@ class LdapTest {
         val unauthorized = User("srvPDS", "password")
         assertThrows<LDAPException> { ldap.result(user = unauthorized) }
     }
+
+    private fun ldapConfig(port: Int) =
+        LdapConfig(
+            url = "localhost",
+            base = "dc=test,dc=local",
+            port = port,
+            remote = "false",
+            timeout = 1_000,
+            srvTestPassword = "password",
+            srvTestUsername = "srvPDP",
+        )
 }
