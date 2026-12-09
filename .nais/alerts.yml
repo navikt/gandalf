@@ -33,8 +33,8 @@ spec:
           annotations:
             summary: "STS ingress health probe is failing"
             consequence: "Clients using the affected ingress may not reach STS"
-            action: "Check ingress routing, TLS and pod readiness for {{ $labels.ingress }} in Nais Console"
-            message: "The probe for {{ $labels.instance }} has failed for at least 5 minutes"
+            action: "Check ingress routing, TLS and pod readiness for \{{ $labels.ingress }} in Nais Console"
+            message: "The probe for \{{ $labels.instance }} has failed for at least 5 minutes"
           labels:
             severity: critical
             namespace: aura
@@ -51,7 +51,7 @@ spec:
             summary: "STS token endpoints are returning HTTP 5xx"
             consequence: "Clients may be unable to issue, validate or exchange tokens"
             action: "Break down HTTP 5xx responses by route in Grafana, then check STS logs and recent deployments"
-            message: "{{ printf \"%.1f\" $value }}% of token API requests returned HTTP 5xx over the last 10 minutes. This alert requires more than 5% and at least 5 errors for 5 minutes."
+            message: "\{{ printf \"%.1f\" $value }}% of token API requests returned HTTP 5xx over the last 10 minutes. This alert requires more than 5% and at least 5 errors for 5 minutes."
           labels:
             severity: warning
             namespace: aura
@@ -65,7 +65,7 @@ spec:
             summary: "STS cannot reach LDAP"
             consequence: "Service users cannot authenticate, so STS rejects token requests with HTTP 401"
             action: "Check the LDAP gateway and network access from STS. If LDAP was unreachable when the pods started, restart them: STS connects to LDAP only at startup"
-            message: "{{ printf \"%.0f\" $value }} authentications failed because LDAP was unavailable in the last 5 minutes"
+            message: "\{{ printf \"%.0f\" $value }} authentications failed because LDAP was unavailable in the last 5 minutes"
           labels:
             severity: critical
             namespace: aura
@@ -78,8 +78,8 @@ spec:
           annotations:
             summary: "STS SAML signing certificate needs renewal"
             consequence: "Consumers may reject SAML tokens signed with an expired certificate"
-            action: "Rotate the SAML signing certificate for alias {{ $labels.key_alias }}, then confirm that all STS replicas report the new expiry"
-            message: "At least one replica reports {{ $value }} days remaining for signing certificate {{ $labels.key_alias }}. The renewal threshold is fewer than 10 days."
+            action: "Rotate the SAML signing certificate for alias \{{ $labels.key_alias }}, then confirm that all STS replicas report the new expiry"
+            message: "At least one replica reports \{{ $value }} days remaining for signing certificate \{{ $labels.key_alias }}. The renewal threshold is fewer than 10 days."
           labels:
             severity: warning
             namespace: aura
