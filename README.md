@@ -254,4 +254,4 @@ The Grafana dashboard is defined in `.nais/grafana-dashboard.json`.
 ## Alerts
 
 Alerts are defined in `.nais/alerts.yml` and deployed to dev and prod environments.
-An alert fires when a keystore certificate has fewer than 30 days remaining.
+The signing certificate alert fires when fewer than 10 days remain.
