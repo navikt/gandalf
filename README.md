@@ -240,6 +240,7 @@ Key metrics:
 | `securitytokenservice_tokens_issued_total` | Counter | OIDC tokens issued, by `srvbruker` |
 | `requests_latency_seconds_<endpoint>_seconds_*` | Summary | Handler latency per endpoint |
 | `requests_latency_ldap_seconds_*` | Summary | LDAP bind latency |
+| `securitytokenservice_ldapUnavailable_total` | Counter | Authentications that failed because LDAP was unreachable, not because of invalid credentials |
 | `keystore_cert_days_remaining` | Gauge | Days until the signing certificate expires, by `key_alias` |
 
 No histograms are published, so latency dashboards show average and max rather than percentiles.
@@ -266,4 +267,5 @@ Alerts are defined in `.nais/alerts.yml` and deployed to dev and prod environmen
 | `ApplicationDown`          | critical | No STS replica can be scraped for 5 minutes                                                        |
 | `STSIngressDown`           | critical | The ingress health probe fails for 5 minutes                                                       |
 | `STSHighTokenApiErrorRate` | warning  | More than 5% of token API requests (and at least 5) return HTTP 5xx over 10 minutes, for 5 minutes |
+| `STSLdapUnavailable`       | critical | 3 or more authentications fail in 5 minutes because LDAP is unreachable, for 5 minutes             |
 | `CertificateExpiringSoon`  | warning  | The SAML signing certificate (including T4) has fewer than 10 days remaining for 1 hour            |

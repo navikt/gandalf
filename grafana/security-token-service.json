@@ -402,7 +402,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "100 * sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\", status=~\"5..\"}[10m])) / sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[10m]))",
+            "expr": "100 * (sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\", status=~\"5..\"}[10m])) or vector(0)) / sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[10m]))",
             "instant": true,
             "range": false
           }
@@ -1278,7 +1278,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "100 * sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\", status=~\"5..\"}[10m])) / sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[10m]))",
+            "expr": "100 * (sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\", status=~\"5..\"}[10m])) or vector(0)) / sum(increase(http_server_requests_seconds_count{namespace=\"aura\", app=\"$app\", uri=~\"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?\"}[10m]))",
             "legendFormat": "5xx %"
           }
         ]
@@ -2179,6 +2179,76 @@
       },
       {
         "id": 36,
+        "type": "timeseries",
+        "title": "LDAP unavailable",
+        "description": "Authentications that failed because LDAP was unreachable or the connection failed. Invalid credentials are not counted. STSLdapUnavailable fires at 3 or more in 5 minutes, sustained for 5 minutes.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 24,
+          "x": 0,
+          "y": 88
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "none",
+            "custom": {
+              "drawStyle": "line",
+              "lineWidth": 1,
+              "fillOpacity": 10,
+              "showPoints": "never",
+              "spanNulls": false,
+              "thresholdsStyle": {
+                "mode": "dashed"
+              }
+            },
+            "color": {
+              "mode": "palette-classic"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "green",
+                  "value": null
+                },
+                {
+                  "color": "red",
+                  "value": 3
+                }
+              ]
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "legend": {
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "expr": "sum(increase(securitytokenservice_ldapUnavailable_total{namespace=\"aura\", app=\"$app\"}[5m]))",
+            "legendFormat": "failures (5m)"
+          }
+        ]
+      },
+      {
+        "id": 37,
         "type": "row",
         "title": "JVM - per replica",
         "collapsed": false,
@@ -2186,12 +2256,12 @@
           "h": 1,
           "w": 24,
           "x": 0,
-          "y": 88
+          "y": 96
         },
         "panels": []
       },
       {
-        "id": 37,
+        "id": 38,
         "type": "timeseries",
         "title": "Heap used",
         "description": "JVM heap in use per pod.",
@@ -2203,7 +2273,7 @@
           "h": 8,
           "w": 8,
           "x": 0,
-          "y": 89
+          "y": 97
         },
         "fieldConfig": {
           "defaults": {
@@ -2245,7 +2315,7 @@
         ]
       },
       {
-        "id": 38,
+        "id": 39,
         "type": "timeseries",
         "title": "CPU",
         "description": "Process CPU usage per pod, as a share of the cores available to the JVM.",
@@ -2257,7 +2327,7 @@
           "h": 8,
           "w": 8,
           "x": 8,
-          "y": 89
+          "y": 97
         },
         "fieldConfig": {
           "defaults": {
@@ -2299,7 +2369,7 @@
         ]
       },
       {
-        "id": 39,
+        "id": 40,
         "type": "timeseries",
         "title": "Live threads",
         "description": "JVM live threads per pod.",
@@ -2311,7 +2381,7 @@
           "h": 8,
           "w": 8,
           "x": 16,
-          "y": 89
+          "y": 97
         },
         "fieldConfig": {
           "defaults": {

@@ -56,6 +56,20 @@ spec:
             severity: warning
             namespace: aura
 
+        - alert: STSLdapUnavailable
+          expr: >
+            sum by (app, namespace, k8s_cluster_name)
+            (increase(securitytokenservice_ldapUnavailable_total{app="security-token-service", namespace="aura"}[5m])) >= 3
+          for: 5m
+          annotations:
+            summary: "STS cannot reach LDAP"
+            consequence: "Service users cannot authenticate, so STS rejects token requests with HTTP 401"
+            action: "Check the LDAP gateway and network access from STS. If LDAP was unreachable when the pods started, restart them: STS connects to LDAP only at startup"
+            message: "{{ printf \"%.0f\" $value }} authentications failed because LDAP was unavailable in the last 5 minutes"
+          labels:
+            severity: critical
+            namespace: aura
+
         - alert: CertificateExpiringSoon
           expr: >
             min by (app, namespace, k8s_cluster_name, key_alias)

@@ -3,6 +3,7 @@ package no.nav.gandalf.ldap
 import com.unboundid.ldap.sdk.LDAPException
 import com.unboundid.ldap.sdk.ResultCode
 import mu.KotlinLogging
+import no.nav.gandalf.metric.ApplicationMetric
 import no.nav.gandalf.model.User
 import org.springframework.stereotype.Component
 
@@ -19,6 +20,7 @@ class LDAPAuthentication(
     fun result(user: User) =
         when {
             !ldap.connectionOk -> {
+                ApplicationMetric.ldapUnavailable.increment()
                 throw LDAPException(ResultCode.CONNECT_ERROR, "Cannot authenticate, connection to LDAP is down")
                     .also { log.error { "Cannot authenticate, connection to ldap is down" } }
             }
@@ -36,6 +38,9 @@ class LDAPAuthentication(
                             when (it) {
                                 true -> log.info { "Successful bind of ${user.username} to ${ldap.ldapConfig}" }
                                 false -> throw LDAPException(ldapException).also {
+                                    if (ldapException?.resultCode?.let(ResultCode::isConnectionUsable) == false) {
+                                        ApplicationMetric.ldapUnavailable.increment()
+                                    }
                                     log.error { "Could not bind ${user.username} to ${ldap.ldapConfig}. Error message: ${ldapException?.message ?: "no message"}" }
                                 }
                             }
