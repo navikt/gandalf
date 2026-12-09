@@ -246,7 +246,7 @@ No histograms are published, so latency dashboards show average and max rather t
 
 ### Grafana dashboard
 
-`grafana/security-token-service.json` is a `dashboard.grafana.app/v1` resource, read-only in Grafana with Git as the source. Grafana Git Sync picks up `grafana/` from the default branch, so the dashboard appears after merge once the repository is accessible to the `grafana-git-sync` GitHub App. Pick the cluster data source (`prod-fss` or `dev-fss`) and the app (`security-token-service`, or `security-token-service-t4` in dev). The availability row also lists the `job` labels that the alerts select on.
+`grafana/security-token-service.json` is a `dashboard.grafana.app/v1` resource, read-only in Grafana with Git as the source. Grafana Git Sync picks up `grafana/` from the default branch, so the dashboard appears after merge once the repository is accessible to the `grafana-git-sync` GitHub App. Pick the cluster data source (`prod-fss` or `dev-fss`) and the app (`security-token-service`, or `security-token-service-t4` in dev). The availability row also lists the `job` labels that the alerts select on. It replaces the hand-made "Security-Token-Service" dashboard (uid `qqBj7ghmk`), which can be deleted once this one has synced.
 
 ## Tech stack
 
