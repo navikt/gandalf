@@ -48,9 +48,6 @@ application:
     openam: <FROM ENV. VARS>
     azuread: <FROM ENV. VARS>
     azureb2c: <FROM ENV. VARS>
-    configuration.difi:
-      oidc: <FROM ENV. VARS>
-      maskinporten: <FROM ENV. VARS>
   jwks:
     endpoint:
       openam: <FROM ENV. VARS>
@@ -79,4 +76,3 @@ springdoc:
   swagger-ui:
     path: /api
   writer-with-default-pretty-printer: true
-

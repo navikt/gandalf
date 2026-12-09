@@ -16,14 +16,14 @@ import no.nav.gandalf.utils.SCOPE
 import no.nav.gandalf.utils.SUBJECT_TOKEN
 import no.nav.gandalf.utils.SUBJECT_TOKEN_TYPE
 import no.nav.gandalf.utils.TOKEN
-import no.nav.gandalf.utils.TOKEN_SUBJECT
 import no.nav.gandalf.utils.TOKEN_TYPE
-import no.nav.gandalf.utils.getDifiOidcToken
 import no.nav.gandalf.utils.getOpenAmAndDPSamlExchangePair
 import org.apache.hc.client5.http.entity.UrlEncodedFormEntity
 import org.apache.hc.core5.http.io.entity.EntityUtils
 import org.apache.hc.core5.http.message.BasicNameValuePair
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.http.MediaType
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
 import org.springframework.test.annotation.DirtiesContext
@@ -245,35 +245,15 @@ class TokenExchangeControllerTest : SpringBootWireMockSetup() {
             .andExpect(jsonPath("$.error_description").value("Validation failed: token has expired"))
     }
 
-    @Test
-    fun `OIDC - Token Exchange - DIFI - oidc-difi-no - Unauthorized Client`() {
+    @ParameterizedTest
+    @ValueSource(strings = [EXCHANGE_DIFI, "$EXCHANGE_DIFI/"])
+    fun `Difi token exchange is no longer available`(path: String) {
         mvc
             .perform(
                 MockMvcRequestBuilders
-                    .post(EXCHANGE_DIFI)
-                    .header(TOKEN_SUBJECT, getDifiOidcToken())
-                    .with(SecurityMockMvcRequestPostProcessors.httpBasic("srvPDP", "password")),
-            ).andExpect(MockMvcResultMatchers.status().isUnauthorized)
-            .andExpect(MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.error").value(INVALID_CLIENT))
-            .andExpect(jsonPath("$.error_description").value("Client is Unauthorized for this endpoint"))
-    }
-
-    @Test
-    fun `OIDC - Token Exchange - DIFI - oidc-difi-no`() {
-        mvc
-            .perform(
-                MockMvcRequestBuilders
-                    .post(EXCHANGE_DIFI)
-                    .header(TOKEN_SUBJECT, getDifiOidcToken())
+                    .post(path)
                     .with(SecurityMockMvcRequestPostProcessors.httpBasic("srvDatapower", "password")),
-            ).andExpect(MockMvcResultMatchers.status().isBadRequest)
-            .andExpect(MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.error").value(INVALID_REQUEST))
-            .andExpect(
-                jsonPath("$.error_description")
-                    .value("Failed to exchange difi token to oidc token: Validation failed: token has expired"),
-            )
+            ).andExpect(MockMvcResultMatchers.status().isNotFound)
     }
 }
 
