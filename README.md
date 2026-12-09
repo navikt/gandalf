@@ -238,7 +238,7 @@ Key metrics:
 | `securitytokenservice_exchange_token_ok_total` | Counter | Successful token exchanges |
 | `requests_latency_ldap_seconds_*` | Timer | LDAP request latency |
 | `requests_latency_oidc_seconds_*` | Timer | OIDC request latency |
-| `keystore_cert_days_remaining` | Gauge | Days until keystore certificate expires |
+| `keystore_cert_days_remaining` | Gauge | Days until signing certificate expires |
 
 The Grafana dashboard is defined in `.nais/grafana-dashboard.json`.
 
@@ -254,4 +254,10 @@ The Grafana dashboard is defined in `.nais/grafana-dashboard.json`.
 ## Alerts
 
 Alerts are defined in `.nais/alerts.yml` and deployed to dev and prod environments.
-The signing certificate alert fires when fewer than 10 days remain.
+
+| Alert                      | Severity | Fires when                                                                          |
+|----------------------------|----------|-------------------------------------------------------------------------------------|
+| `ApplicationDown`          | critical | No STS replica can be scraped for 5 minutes                                         |
+| `STSIngressDown`           | critical | The ingress health probe fails for 5 minutes                                        |
+| `STSHighTokenApiErrorRate` | warning  | More than 5% of token API requests (and at least 5) return HTTP 5xx over 10 minutes |
+| `CertificateExpiringSoon`  | warning  | The SAML signing certificate has fewer than 10 days remaining for 1 hour            |
