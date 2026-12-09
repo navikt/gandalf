@@ -28,7 +28,7 @@ spec:
         - alert: STSIngressDown
           expr: >
             max by (app, namespace, k8s_cluster_name, ingress, instance)
-            (probe_success{app="security-token-service", namespace="aura", job="probe/nais-system/nais-probes-ingresses-tenant"}) == 0
+            (probe_success{app="security-token-service", namespace="aura", job="probe/nais-system/nais-probes-ingresses-tenant", instance!~"https://security-token-service[.]nais[.]preprod[.]local/.*"}) == 0
           for: 5m
           annotations:
             summary: "STS ingress health probe is failing"
