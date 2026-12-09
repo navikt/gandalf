@@ -233,14 +233,21 @@ Key metrics:
 
 | Metric | Type | Description |
 |---|---|---|
-| `securitytokenservice_saml_token_ok_total` | Counter | Successful SAML token issuances |
-| `securitytokenservice_oidc_token_ok_total` | Counter | Successful OIDC token issuances |
-| `securitytokenservice_exchange_token_ok_total` | Counter | Successful token exchanges |
-| `requests_latency_ldap_seconds_*` | Timer | LDAP request latency |
-| `requests_latency_oidc_seconds_*` | Timer | OIDC request latency |
-| `keystore_cert_days_remaining` | Gauge | Days until keystore certificate expires |
+| `http_server_requests_seconds_*` | Summary | HTTP requests by `uri`, `method` and `status` |
+| `securitytokenservice_<operation>Ok_total` | Counter | Successful issuance or exchange, for example `oidctokenOk` or `samlTokenOk` |
+| `securitytokenservice_<operation>NotOk_total` | Counter | Rejected requests, for example `exchangeTokenNotOk` |
+| `securitytokenservice_<operation>Error_total` | Counter | Unexpected failures, for example `oidctokenError` |
+| `securitytokenservice_tokens_issued_total` | Counter | OIDC tokens issued, by `srvbruker` |
+| `requests_latency_seconds_<endpoint>_seconds_*` | Summary | Handler latency per endpoint |
+| `requests_latency_ldap_seconds_*` | Summary | LDAP bind latency |
+| `securitytokenservice_ldapUnavailable_total` | Counter | Authentications that failed because LDAP was unreachable, not because of invalid credentials |
+| `keystore_cert_days_remaining` | Gauge | Days until the signing certificate expires, by `key_alias` |
 
-The Grafana dashboard is defined in `.nais/grafana-dashboard.json`.
+No histograms are published, so latency dashboards show average and max rather than percentiles.
+
+### Grafana dashboard
+
+`grafana/security-token-service.json` is a `dashboard.grafana.app/v1` resource, read-only in Grafana with Git as the source. Grafana Git Sync picks up `grafana/` from the default branch, so the dashboard appears after merge once the repository is accessible to the `grafana-git-sync` GitHub App. Pick the cluster data source (`prod-fss` or `dev-fss`) and the app (`security-token-service`, or `security-token-service-t4` in dev). The availability row also lists the `job` labels that the alerts select on. It replaces the hand-made "Security-Token-Service" dashboard (uid `qqBj7ghmk`), which can be deleted once this one has synced.
 
 ## Tech stack
 
@@ -254,4 +261,11 @@ The Grafana dashboard is defined in `.nais/grafana-dashboard.json`.
 ## Alerts
 
 Alerts are defined in `.nais/alerts.yml` and deployed to dev and prod environments.
-An alert fires when a keystore certificate has fewer than 30 days remaining.
+
+| Alert                      | Severity | Fires when                                                                                         |
+|----------------------------|----------|----------------------------------------------------------------------------------------------------|
+| `ApplicationDown`          | critical | No STS replica can be scraped for 5 minutes                                                        |
+| `STSIngressDown`           | critical | The ingress health probe fails for 5 minutes                                                       |
+| `STSHighTokenApiErrorRate` | warning  | More than 5% of token API requests (and at least 5) return HTTP 5xx over 10 minutes, for 5 minutes |
+| `STSLdapUnavailable`       | critical | 3 or more authentications fail in 5 minutes because LDAP is unreachable, for 5 minutes             |
+| `CertificateExpiringSoon`  | warning  | The SAML signing certificate (including T4) has fewer than 10 days remaining for 1 hour            |

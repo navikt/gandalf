@@ -53,6 +53,7 @@ class ApplicationMetric(
 
         // Ldap
         lateinit var ldapDuration: Timer
+        lateinit var ldapUnavailable: Counter
 
         /** Use for labeled (tagged) counters and cert metrics. */
         fun meterRegistry(): MeterRegistry = reg
@@ -145,5 +146,10 @@ class ApplicationMetric(
 
         // Ldap
         ldapDuration = Timer.builder("${LATENCY_METRIC_PREFIX}_ldap").description("AD - time for checking.").register(registry)
+        ldapUnavailable =
+            Counter
+                .builder("${METRIC_PREFIX}_ldapUnavailable")
+                .description("Authentications that failed because LDAP was unreachable or the connection failed, not because of invalid credentials.")
+                .register(registry)
     }
 }
