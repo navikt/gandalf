@@ -3,6 +3,8 @@ package no.nav.gandalf.probe
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 class StsTokenProbeTest {
     @Test
@@ -35,5 +37,49 @@ class StsTokenProbeTest {
 
         assertEquals(2, requests)
         assertEquals("exchange OIDC to SAML failed (IllegalStateException)", result)
+    }
+
+    @Test
+    fun `reports the HTTP status when issuing the OIDC token fails`() {
+        val result = StsTokenProbe.verify { _, _ -> throw StsTokenProbe.UnexpectedStatus(503) }
+
+        assertEquals("issue OIDC failed (HTTP 503)", result)
+    }
+
+    @Test
+    fun `reports the stage when exchanging SAML back to OIDC fails`() {
+        var requests = 0
+        val result =
+            StsTokenProbe.verify { _, _ ->
+                when (++requests) {
+                    1 -> """{"access_token":"oidc"}"""
+                    2 -> """{"access_token":"-_8=","issued_token_type":"urn:ietf:params:oauth:token-type:saml2"}"""
+                    else -> throw StsTokenProbe.UnexpectedStatus(401)
+                }
+            }
+
+        assertEquals(3, requests)
+        assertEquals("exchange SAML to OIDC failed (HTTP 401)", result)
+    }
+
+    @Test
+    fun `reports a missing access token when issuing the OIDC token`() {
+        val result = StsTokenProbe.verify { _, _ -> """{"token_type":"Bearer"}""" }
+
+        assertEquals("issue OIDC failed (IllegalStateException)", result)
+    }
+
+    @Test
+    fun `builds a basic authorization header from valid credentials`() {
+        assertEquals("Basic dXNlcjpwYXNz", StsTokenProbe.basicAuthorization("user", "pass"))
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = ["NULL,pass", "' ',pass", "us:er,pass", "user,NULL", "user,' '"], nullValues = ["NULL"])
+    fun `rejects missing or invalid credentials`(
+        username: String?,
+        password: String?,
+    ) {
+        assertNull(StsTokenProbe.basicAuthorization(username, password))
     }
 }

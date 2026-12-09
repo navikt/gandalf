@@ -12,6 +12,8 @@ import java.util.Base64
 import javax.net.ssl.SSLParameters
 import kotlin.system.exitProcess
 
+internal typealias FormPost = (endpoint: String, fields: Map<String, String>) -> String
+
 internal object StsTokenProbe {
     private val base = URI.create("https://security-token-service.nais.preprod.local/rest/v1/sts/")
     private val timeout = Duration.ofSeconds(10)
@@ -20,14 +22,13 @@ internal object StsTokenProbe {
     private const val SAML_TOKEN = "urn:ietf:params:oauth:token-type:saml2"
 
     fun run() {
-        val username = System.getenv("STS_PROBE_USERNAME")
-        val password = System.getenv("STS_PROBE_PASSWORD")
-        if (username.isNullOrBlank() || ':' in username || password.isNullOrBlank()) {
-            System.err.println("STS token probe: missing or invalid credentials configuration")
-            exitProcess(1)
-        }
+        val authorization =
+            basicAuthorization(System.getenv("STS_PROBE_USERNAME"), System.getenv("STS_PROBE_PASSWORD"))
+                ?: run {
+                    System.err.println("STS token probe: missing or invalid credentials configuration")
+                    exitProcess(1)
+                }
 
-        val authorization = "Basic " + Base64.getEncoder().encodeToString("$username:$password".toByteArray(UTF_8))
         val tls = SSLParameters().apply { protocols = arrayOf("TLSv1.3", "TLSv1.2") }
         HttpClient
             .newBuilder()
@@ -59,7 +60,15 @@ internal object StsTokenProbe {
         println("STS token probe: OIDC to SAML to OIDC succeeded")
     }
 
-    internal fun verify(post: (String, Map<String, String>) -> String): String? {
+    internal fun basicAuthorization(
+        username: String?,
+        password: String?,
+    ): String? {
+        if (username.isNullOrBlank() || ':' in username || password.isNullOrBlank()) return null
+        return "Basic " + Base64.getEncoder().encodeToString("$username:$password".toByteArray(UTF_8))
+    }
+
+    internal fun verify(post: FormPost): String? {
         var stage = "issue OIDC"
         return try {
             val oidc = token(post("token", mapOf("grant_type" to "client_credentials", "scope" to "openid")))
@@ -79,12 +88,12 @@ internal object StsTokenProbe {
         }
     }
 
-    private class UnexpectedStatus(
+    internal class UnexpectedStatus(
         val status: Int,
     ) : RuntimeException()
 
     private fun exchange(
-        post: (String, Map<String, String>) -> String,
+        post: FormPost,
         token: String,
         sourceType: String,
         targetType: String,
