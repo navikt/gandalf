@@ -28,7 +28,7 @@ spec:
         - alert: STSIngressDown
           expr: >
             max by (app, namespace, k8s_cluster_name, ingress, instance)
-            (probe_success{app="security-token-service", namespace="aura", job="probe/nais-system/nais-probes-ingresses-tenant"}) == 0
+            (probe_success{app="security-token-service", namespace="aura", job="probe/nais-system/nais-probes-ingresses-tenant", instance!~"https://security-token-service[.]nais[.]preprod[.]local/.*"}) == 0
           for: 5m
           annotations:
             summary: "STS ingress health probe is failing"
@@ -64,7 +64,7 @@ spec:
           annotations:
             summary: "STS cannot reach LDAP"
             consequence: "Service users cannot authenticate, so STS rejects token requests with HTTP 401"
-            action: "Check the LDAP gateway and network access from STS. If LDAP was unreachable when the pods started, restart them: STS connects to LDAP only at startup"
+            action: "Check the LDAP gateway and network access from STS. If failures continue after LDAP is back, restart the pods"
             message: "\{{ printf \"%.0f\" $value }} authentications failed because LDAP was unavailable in the last 5 minutes"
           labels:
             severity: critical

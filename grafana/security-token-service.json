@@ -79,9 +79,9 @@
           "refresh": 1,
           "multi": true,
           "includeAll": true,
-          "definition": "label_values(probe_success{namespace=\"aura\", app=\"$app\"}, instance)",
+          "definition": "label_values(probe_success{namespace=\"aura\", app=\"$app\", instance!~\"https://security-token-service[.]nais[.]preprod[.]local/.*\"}, instance)",
           "query": {
-            "query": "label_values(probe_success{namespace=\"aura\", app=\"$app\"}, instance)",
+            "query": "label_values(probe_success{namespace=\"aura\", app=\"$app\", instance!~\"https://security-token-service[.]nais[.]preprod[.]local/.*\"}, instance)",
             "refId": "ingress_url"
           },
           "current": {
@@ -334,7 +334,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "avg(probe_success{namespace=\"aura\", app=\"$app\", job=\"probe/nais-system/nais-probes-ingresses-tenant\"})",
+            "expr": "avg(probe_success{namespace=\"aura\", app=\"$app\", job=\"probe/nais-system/nais-probes-ingresses-tenant\", instance!~\"https://security-token-service[.]nais[.]preprod[.]local/.*\"})",
             "instant": true,
             "range": false
           }
@@ -649,7 +649,7 @@
         "id": 10,
         "type": "table",
         "title": "Ingress probes by job",
-        "description": "Every probe_success series for the app with its job label. Use this to confirm the job value that the STSIngressDown alert selects on.",
+        "description": "Every probe_success series for the app with its job label. Use this to confirm the job value that the STSIngressDown alert selects on. The deprecated security-token-service.nais.preprod.local ingress is left out, as in the alert.",
         "datasource": {
           "type": "prometheus",
           "uid": "${datasource}"
@@ -684,7 +684,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "max by (job, ingress, instance) (probe_success{namespace=\"aura\", app=\"$app\"})",
+            "expr": "max by (job, ingress, instance) (probe_success{namespace=\"aura\", app=\"$app\", instance!~\"https://security-token-service[.]nais[.]preprod[.]local/.*\"})",
             "instant": true,
             "range": false,
             "format": "table"

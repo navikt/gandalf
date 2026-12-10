@@ -11,8 +11,9 @@ import com.unboundid.util.ssl.TrustAllTrustManager
 import com.unboundid.util.ssl.TrustStoreTrustManager
 import mu.KotlinLogging
 
-class InMemoryLdap : AutoCloseable {
-    private val lPort = 11389
+class InMemoryLdap(
+    private val lPort: Int = 11389,
+) : AutoCloseable {
     private val log = KotlinLogging.logger { }
     private val lName = "LDAPS"
 

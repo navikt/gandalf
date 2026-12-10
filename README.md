@@ -267,7 +267,9 @@ Alerts are defined in `.nais/alerts.yml` and deployed to dev and prod environmen
 | Alert                      | Severity | Fires when                                                                                         |
 |----------------------------|----------|----------------------------------------------------------------------------------------------------|
 | `ApplicationDown`          | critical | No STS replica can be scraped for 5 minutes                                                        |
-| `STSIngressDown`           | critical | The ingress health probe fails for 5 minutes                                                       |
+| `STSIngressDown`           | critical | The ingress health probe fails for 5 minutes (except `security-token-service.nais.preprod.local`)  |
 | `STSHighTokenApiErrorRate` | warning  | More than 5% of token API requests (and at least 5) return HTTP 5xx over 10 minutes, for 5 minutes |
 | `STSLdapUnavailable`       | critical | 3 or more authentications fail in 5 minutes because LDAP is unreachable, for 5 minutes             |
 | `CertificateExpiringSoon`  | warning  | The SAML signing certificate (including T4) has fewer than 10 days remaining for 1 hour            |
+
+The Nais ingress probe fails against the deprecated `security-token-service.nais.preprod.local` ingress while STS is healthy, so `STSIngressDown` ignores it. Clients inside FSS still use that ingress. Remove the exclusion when the app moves off the deprecated ingresses.
