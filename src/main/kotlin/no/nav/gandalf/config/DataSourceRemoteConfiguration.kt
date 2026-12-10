@@ -1,12 +1,13 @@
 package no.nav.gandalf.config
 
+import com.zaxxer.hikari.HikariDataSource
 import mu.KotlinLogging
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.jdbc.DataSourceBuilder
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
-import javax.sql.DataSource
 
 private val log = KotlinLogging.logger { }
 
@@ -20,9 +21,11 @@ class DataSourceRemoteConfiguration(
     @Value("\${spring.datasource.password}")
     val password: String,
 ) {
+    // A custom DataSource bean is not configured by Spring Boot, so bind spring.datasource.hikari.* onto it here
     @Bean
-    fun getDataSource(): DataSource? {
-        val dataSourceBuilder = DataSourceBuilder.create()
+    @ConfigurationProperties("spring.datasource.hikari")
+    fun getDataSource(): HikariDataSource {
+        val dataSourceBuilder = DataSourceBuilder.create().type(HikariDataSource::class.java)
         dataSourceBuilder.driverClassName("oracle.jdbc.OracleDriver")
         dataSourceBuilder.url(url)
         dataSourceBuilder.username(username)
