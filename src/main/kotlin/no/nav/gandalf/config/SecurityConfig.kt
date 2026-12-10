@@ -5,13 +5,9 @@ import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.info.Info
 import io.swagger.v3.oas.models.security.SecurityScheme
 import io.swagger.v3.oas.models.servers.Server
-import no.nav.gandalf.ldap.CustomAuthenticationProvider
-import no.nav.gandalf.ldap.LDAPConnectionSetup
 import no.nav.gandalf.ldap.RestAuthenticationEntryPoint
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.security.authentication.AuthenticationManager
-import org.springframework.security.authentication.AuthenticationProvider
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
@@ -21,12 +17,6 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 class SecurityConfig(
     val ldapConfig: LdapConfig,
 ) {
-    @Bean
-    fun ldapAuthenticationManager(): AuthenticationManager =
-        AuthenticationManager { authentication ->
-            activeDirectoryLdapAuthenticationProvider().authenticate(authentication)!!
-        }
-
     @Bean
     @Throws(Exception::class)
     fun filterChain(http: HttpSecurity): SecurityFilterChain {
@@ -72,10 +62,6 @@ class SecurityConfig(
 
     @Bean
     fun authenticationEntryPoint(): RestAuthenticationEntryPoint? = RestAuthenticationEntryPoint()
-
-    // @Primary
-    // @Bean
-    fun activeDirectoryLdapAuthenticationProvider(): AuthenticationProvider = CustomAuthenticationProvider(LDAPConnectionSetup(ldapConfig))
 
     @Bean
     fun openApiSecurity(): OpenAPI? {

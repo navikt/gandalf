@@ -10,49 +10,76 @@ spec:
     - name: security-token-service
       rules:
         - alert: ApplicationDown
-          expr: up{app="security-token-service", job="kubernetes-pods"} == 0
-          for: 2m
+          expr: >
+            (max by (app, namespace, k8s_cluster_name) (up{app="security-token-service", namespace="aura", job="nais-system/monitoring-apps-tenant"}) == 0)
+            or (
+              group by (app, namespace, k8s_cluster_name) (probe_success{app="security-token-service", namespace="aura", job="probe/nais-system/nais-probes-ingresses-tenant"})
+              unless group by (app, namespace, k8s_cluster_name) (up{app="security-token-service", namespace="aura", job="nais-system/monitoring-apps-tenant"})
+            )
+          for: 5m
           annotations:
-            summary: "STS is down"
-            consequence: "No services can retrieve tokens from STS"
-            action: "Check `kubectl describe pod {{ $labels.kubernetes_pod_name }} -n {{ $labels.kubernetes_namespace }}` and `kubectl logs {{ $labels.kubernetes_pod_name }} -n {{ $labels.kubernetes_namespace }}`"
+            summary: "Prometheus cannot scrape any STS replica"
+            consequence: "STS may be unavailable or its metrics endpoint may be unreachable"
+            action: "Check STS pod readiness and recent deployments in Nais Console. If the pods are ready, check the metrics scrape targets"
           labels:
             severity: critical
             namespace: aura
 
-        - alert: HighErrorRateInLogs
+        - alert: STSIngressDown
           expr: >
-            (100 * sum by (log_app, log_namespace) (rate(logd_messages_total{log_app="security-token-service",log_level=~"Warning|Error"}[3m]))
-            / sum by (log_app, log_namespace) (rate(logd_messages_total{log_app="security-token-service"}[3m]))) > 10
-          for: 3m
+            max by (app, namespace, k8s_cluster_name, ingress, instance)
+            (probe_success{app="security-token-service", namespace="aura", job="probe/nais-system/nais-probes-ingresses-tenant", instance!~"https://security-token-service[.]nais[.]preprod[.]local/.*"}) == 0
+          for: 5m
           annotations:
-            summary: "High error rate in logs"
-            consequence: "May indicate authentication failures or other errors in STS"
-            action: "Check logs for app {{ $labels.log_app }} in namespace {{ $labels.log_namespace }}"
+            summary: "STS ingress health probe is failing"
+            consequence: "Clients using the affected ingress may not reach STS"
+            action: "Check ingress routing, TLS and pod readiness for \{{ $labels.ingress }} in Nais Console"
+            message: "The probe for \{{ $labels.instance }} has failed for at least 5 minutes"
+          labels:
+            severity: critical
+            namespace: aura
+
+        - alert: STSHighTokenApiErrorRate
+          expr: >
+            (
+              100 * sum by (app, namespace, k8s_cluster_name) (increase(http_server_requests_seconds_count{app="security-token-service", namespace="aura", uri=~"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?", status=~"5.."}[10m]))
+              / sum by (app, namespace, k8s_cluster_name) (increase(http_server_requests_seconds_count{app="security-token-service", namespace="aura", uri=~"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?"}[10m]))
+            ) > 5
+            and sum by (app, namespace, k8s_cluster_name) (increase(http_server_requests_seconds_count{app="security-token-service", namespace="aura", uri=~"/rest/v1/sts/(token|token2|samltoken|token/exchange|token/exchangedifi|token/validate|samltoken/validate|ws/samltoken)/?", status=~"5.."}[10m])) >= 5
+          for: 5m
+          annotations:
+            summary: "STS token endpoints are returning HTTP 5xx"
+            consequence: "Clients may be unable to issue, validate or exchange tokens"
+            action: "Break down HTTP 5xx responses by route in Grafana, then check STS logs and recent deployments"
+            message: "\{{ printf \"%.1f\" $value }}% of token API requests returned HTTP 5xx over the last 10 minutes. This alert requires more than 5% and at least 5 errors for 5 minutes."
           labels:
             severity: warning
             namespace: aura
 
-        - alert: NewCriticalVulnerability
-          expr: increase(v13s_workload_vulnerabilities{workload_name="security-token-service", severity="CRITICAL"}[1h]) > 0
-          for: 0m
+        - alert: STSLdapUnavailable
+          expr: >
+            sum by (app, namespace, k8s_cluster_name)
+            (increase(securitytokenservice_ldapUnavailable_total{app="security-token-service", namespace="aura"}[5m])) >= 3
+          for: 5m
           annotations:
-            summary: "New critical vulnerability detected in STS"
-            consequence: "A new critical vulnerability has been registered in security-token-service"
-            action: "Check the v13s dashboard for details and consider patching or mitigating"
-            message: "Number of critical vulnerabilities increased by {{ $value }} in the last hour"
+            summary: "STS cannot reach LDAP"
+            consequence: "Service users cannot authenticate, so STS rejects token requests with HTTP 401"
+            action: "Check the LDAP gateway and network access from STS. If failures continue after LDAP is back, restart the pods"
+            message: "\{{ printf \"%.0f\" $value }} authentications failed because LDAP was unavailable in the last 5 minutes"
           labels:
             severity: critical
             namespace: aura
 
         - alert: CertificateExpiringSoon
-          expr: keystore_cert_days_remaining < 30
+          expr: >
+            min by (app, namespace, k8s_cluster_name, key_alias)
+            (keystore_cert_days_remaining{app=~"security-token-service|security-token-service-t4", namespace="aura"}) < 10
           for: 1h
           annotations:
-            summary: "Certificate expiring soon"
-            consequence: "Token signing will fail when the certificate expires"
-            action: "Renew the certificate with alias {{ $labels.key_alias }} before it expires"
-            message: "Certificate {{ $labels.key_alias }} expires in {{ $value }} days"
+            summary: "STS SAML signing certificate needs renewal"
+            consequence: "Consumers may reject SAML tokens signed with an expired certificate"
+            action: "Rotate the SAML signing certificate for alias \{{ $labels.key_alias }}, then confirm that all STS replicas report the new expiry"
+            message: "At least one replica reports \{{ $value }} days remaining for signing certificate \{{ $labels.key_alias }}. The renewal threshold is fewer than 10 days."
           labels:
             severity: warning
             namespace: aura
