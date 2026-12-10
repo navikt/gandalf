@@ -19,6 +19,9 @@ spring:
       maximum-pool-size: 15
   jpa:
     open-in-view: false
+    properties:
+      # the Oracle driver default of 10 rows per round trip triggers a Hibernate warning at startup
+      hibernate.jdbc.fetch_size: 100
 
   main:
     banner-mode: 'off'
