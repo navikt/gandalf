@@ -3,7 +3,6 @@ package no.nav.gandalf.ldap
 import io.micrometer.core.instrument.Timer
 import no.nav.gandalf.metric.ApplicationMetric
 import no.nav.gandalf.model.User
-import org.slf4j.MDC
 
 internal fun authenticate(
     ldapConnectionSetup: LDAPConnectionSetup,
@@ -23,5 +22,5 @@ internal fun CustomAuthenticationProvider.authenticate(
 ): Boolean {
     val username = providedUsername ?: throw RuntimeException("Missing username")
     val password = providedPassword ?: throw RuntimeException("Missing password")
-    return this.externalAuth(username, password).also { if (it) MDC.put("client_id", username) }
+    return this.externalAuth(username, password)
 }

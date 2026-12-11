@@ -5,11 +5,13 @@ import io.mockk.every
 import io.mockk.mockkStatic
 import no.nav.gandalf.SpringBootWireMockSetup
 import no.nav.gandalf.accesstoken.AccessTokenIssuer
+import no.nav.gandalf.metric.ApplicationMetric
 import no.nav.gandalf.utils.WS_SAMLTOKEN
 import no.nav.gandalf.utils.getOidcToSamlRequest
 import no.nav.gandalf.utils.getSamlRequest
 import no.nav.gandalf.utils.getSamlToken
 import no.nav.gandalf.utils.getValidateSamlRequest
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -77,6 +79,7 @@ class WSSAMLTokenControllerTest : SpringBootWireMockSetup() {
     @Test
     fun `SAML - WS - isExchangeOidcToSaml`() {
         val xmlReq = setupOIDCtoSAMLRequest("srvPDP", "password", issuer)
+        val previousExchanges = ApplicationMetric.wsExchangeOIDCTokenOk.count()
         mvc
             .perform(
                 MockMvcRequestBuilders
@@ -86,6 +89,7 @@ class WSSAMLTokenControllerTest : SpringBootWireMockSetup() {
                     .content(xmlReq),
             ).andExpect(MockMvcResultMatchers.status().isOk)
             .andExpect(MockMvcResultMatchers.content().contentType("text/xml;charset=UTF-8"))
+        assertEquals(previousExchanges + 1, ApplicationMetric.wsExchangeOIDCTokenOk.count())
         // TODO Validate xpath response
         // .andExpect(MockMvcResultMatchers.xpath("/*/soapenv:Body/").exists())
     }

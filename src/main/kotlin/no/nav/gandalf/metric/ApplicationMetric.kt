@@ -53,41 +53,31 @@ class ApplicationMetric(
         /** Use for labeled (tagged) counters and cert metrics. */
         fun meterRegistry(): MeterRegistry = reg
 
-        // Convenience for labeled counters
-        fun issuedTokenCounterUnique(srvbruker: String): Counter =
+        fun issuedTokenCounterUnique(srvbruker: String?): Counter = consumerCounter("tokens_issued", "Number of tokens we have issued", srvbruker)
+
+        fun token2Ok(srvbruker: String?): Counter = consumerCounter("oidctoken2Ok", "Issued OIDC tokens (grensesnitt for stormaskin) OK.", srvbruker)
+
+        fun samlTokenOk(srvbruker: String?): Counter = consumerCounter("samlTokenOk", "Issued SAML token OK.", srvbruker)
+
+        fun exchangeSAMLTokenOk(srvbruker: String?): Counter = consumerCounter("exchangeSamlTokenOk", "Exchange SAML to OIDC token OK.", srvbruker)
+
+        fun exchangeOIDCTokenOk(srvbruker: String?): Counter = consumerCounter("exchangeOidcTokenOk", "Exchange OIDC to SAML token OK.", srvbruker)
+
+        internal fun consumerLabel(srvbruker: String?): String = srvbruker?.takeIf(SERVICE_ACCOUNT::matches) ?: OTHER_CONSUMER
+
+        private fun consumerCounter(
+            name: String,
+            description: String,
+            srvbruker: String?,
+        ): Counter =
             Counter
-                .builder("${METRIC_PREFIX}_tokens_issued")
-                .description("Number of tokens we have issued")
-                .tag("srvbruker", srvbruker)
+                .builder("${METRIC_PREFIX}_$name")
+                .description(description)
+                .tag("srvbruker", consumerLabel(srvbruker))
                 .register(reg)
 
-        fun token2Ok(srvbruker: String): Counter =
-            Counter
-                .builder("${METRIC_PREFIX}_oidctoken2Ok")
-                .description("Issued OIDC tokens (grensesnitt for stormaskin) OK.")
-                .tag("srvbruker", srvbruker)
-                .register(reg)
-
-        fun samlTokenOk(srvbruker: String): Counter =
-            Counter
-                .builder("${METRIC_PREFIX}_samlTokenOk")
-                .description("Issued saml token OK.")
-                .tag("srvbruker", srvbruker)
-                .register(reg)
-
-        fun exchangeSAMLTokenOk(srvbruker: String): Counter =
-            Counter
-                .builder("${METRIC_PREFIX}_exchangeSamlTokenOk")
-                .description("Exchange Saml to Oidc token OK.")
-                .tag("srvbruker", srvbruker)
-                .register(reg)
-
-        fun exchangeOIDCTokenOk(srvbruker: String): Counter =
-            Counter
-                .builder("${METRIC_PREFIX}_exchangeOidcTokenOk")
-                .description("Exchange Oidc token to Saml OK.")
-                .tag("srvbruker", srvbruker)
-                .register(reg)
+        private val SERVICE_ACCOUNT = Regex("srv[a-z0-9._-]{1,60}", RegexOption.IGNORE_CASE)
+        private const val OTHER_CONSUMER = "other"
 
         fun certDaysRemaining(
             keyAlias: String,

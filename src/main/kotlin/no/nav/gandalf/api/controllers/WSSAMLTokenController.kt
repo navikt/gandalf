@@ -80,7 +80,7 @@ class WSSAMLTokenController(
                     println("isExchangeOidcToSaml")
                     return try {
                         val samlToken: String = issuer.exchangeOidcToSamlToken(wsReq.decodedOidcToken!!, wsReq.username)
-                        ApplicationMetric.wsSAMLTokenOk.increment()
+                        ApplicationMetric.wsExchangeOIDCTokenOk.increment()
                         ResponseEntity.status(HttpStatus.OK).body(wsReq.getResponse(samlToken))
                     } catch (e: Throwable) {
                         ApplicationMetric.wsExchangeOIDCTokenNotOk.increment()

@@ -68,7 +68,6 @@ class AccessTokenIssuer(
 
     @Throws(Exception::class)
     fun issueToken(username: String?): SignedJWT {
-        log.info("issueToken for $username")
         require(!username.isNullOrEmpty()) { "Failed to issue oidc token, username is null" }
         val oidcObj = OidcObject(ZonedDateTime.now(), OIDC_DURATION_TIME)
         oidcObj.subject = username
@@ -317,7 +316,7 @@ class AccessTokenIssuer(
                     }
 
                     else -> {
-                        throw RuntimeException("Identype: $subject does not have the acrLevel 3 or 4")
+                        throw RuntimeException("External identity does not have the acrLevel 3 or 4")
                     }
                 }
             } ?: false

@@ -34,15 +34,14 @@ class LDAPAuthentication(
                                     user.password,
                                     acc,
                                 )
-                        }.also {
-                            when (it) {
-                                true -> log.info { "Successful bind of ${user.username} to ${ldap.ldapConfig}" }
-                                false -> throw LDAPException(ldapException).also {
-                                    if (ldapException?.resultCode?.let(ResultCode::isConnectionUsable) == false) {
-                                        ApplicationMetric.ldapUnavailable.increment()
-                                    }
-                                    log.error { "Could not bind ${user.username} to ${ldap.ldapConfig}. Error message: ${ldapException?.message ?: "no message"}" }
+                        }.also { success ->
+                            if (!success) {
+                                val resultCode = ldapException?.resultCode
+                                if (resultCode?.let(ResultCode::isConnectionUsable) == false) {
+                                    ApplicationMetric.ldapUnavailable.increment()
                                 }
+                                log.warn { "LDAP bind failed: $resultCode" }
+                                throw LDAPException(resultCode ?: ResultCode.INVALID_CREDENTIALS, "LDAP bind failed: $resultCode")
                             }
                         }
                 } catch (t: Throwable) {

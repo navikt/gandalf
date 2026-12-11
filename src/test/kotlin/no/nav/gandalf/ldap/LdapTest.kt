@@ -97,8 +97,9 @@ class LdapTest {
             )
         val unauthorized = User("srvPDS", "password")
         val before = ApplicationMetric.ldapUnavailable.count()
-        assertThrows<LDAPException> { ldap.result(user = unauthorized) }
+        val e = assertThrows<LDAPException> { ldap.result(user = unauthorized) }
         assert(ApplicationMetric.ldapUnavailable.count() == before) { "invalid credentials must not count as LDAP unavailable" }
+        assert(!e.toString().contains("srvPDS", ignoreCase = true) && e.cause == null) { "bind DN leaked: $e" }
     }
 
     @Test
