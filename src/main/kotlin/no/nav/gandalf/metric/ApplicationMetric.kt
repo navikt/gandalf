@@ -18,7 +18,6 @@ class ApplicationMetric(
 
         // path: **/token
         lateinit var tokenOK: Counter
-        lateinit var tokensIssued: Counter
         lateinit var tokenNotOk: Counter
         lateinit var tokenError: Counter
         lateinit var requestLatencyToken: Timer
@@ -75,7 +74,6 @@ class ApplicationMetric(
 
         // path: **/token
         tokenOK = Counter.builder("${METRIC_PREFIX}_oidctokenOk").description("Issued OIDC tokens OK.").register(registry)
-        tokensIssued = Counter.builder("${METRIC_PREFIX}_tokens_issued").description("Number of tokens we have issued").register(registry)
         tokenNotOk = Counter.builder("${METRIC_PREFIX}_oidctokenNotOk").description("Issued OIDC tokens failed pga bad request or unauthorized.").register(registry)
         tokenError = Counter.builder("${METRIC_PREFIX}_oidctokenError").description("Issued OIDC tokens failed pga internal server error.").register(registry)
         requestLatencyToken = Timer.builder("${LATENCY_METRIC_PREFIX}_seconds_token").description("Request latency in seconds /token.").register(registry)

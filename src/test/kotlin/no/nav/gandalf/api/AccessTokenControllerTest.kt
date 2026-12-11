@@ -34,7 +34,7 @@ class AccessTokenControllerTest : SpringBootWireMockSetup() {
     // GET Path: /token
     @Test
     fun `Get OIDC Token`() {
-        val meter = ApplicationMetric.meterRegistry().get("securitytokenservice_tokens_issued").counter()
+        val meter = ApplicationMetric.meterRegistry().get("securitytokenservice_oidctokenOk").counter()
         val previousCount = meter.count()
         mvc
             .perform(
@@ -51,7 +51,7 @@ class AccessTokenControllerTest : SpringBootWireMockSetup() {
             .andExpect(jsonPath("$.token_type").value(TOKEN_TYPE))
             .andExpect(jsonPath("$.expires_in").value(3600))
         assertEquals(previousCount + 1, meter.count())
-        val counters = ApplicationMetric.meterRegistry().find("securitytokenservice_tokens_issued").counters()
+        val counters = ApplicationMetric.meterRegistry().find("securitytokenservice_oidctokenOk").counters()
         assertTrue(counters.all { it.id.tags.isEmpty() })
     }
 

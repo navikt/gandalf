@@ -123,7 +123,6 @@ class AccessTokenController(
                     return try {
                         val oidcToken = issuer.issueToken(user)
                         tokenOK.increment()
-                        ApplicationMetric.tokensIssued.increment()
                         ResponseEntity
                             .status(HttpStatus.OK)
                             .headers(tokenHeaders)
