@@ -56,7 +56,7 @@ The Compose configuration mounts the local LDAP and keystore test resources read
 
 The legacy `POST /rest/v1/sts/token/exchangedifi` endpoint has been removed. Tokens issued directly by ID-porten are eligible only for OIDC-to-SAML exchange at `/rest/v1/sts/token/exchange` and `/rest/v1/sts/ws/samltoken`, not at `/rest/v1/sts/token/validate`. Gandalf does not accept Maskinporten tokens.
 
-Both JWT-to-SAML endpoints require an explicit match between the authenticated LDAP caller, the verified JWT issuer, and one of the JWT's audiences. Configure approved combinations in Nais before deploying this change. With no rules configured, all JWT-to-SAML exchanges are denied; standalone validation and SAML-to-JWT exchange are unaffected.
+Both JWT-to-SAML endpoints require an explicit match between the authenticated LDAP caller, the verified JWT issuer, and one of the JWT's audiences. Callers match case-insensitively, issuers ignore a trailing slash, and audiences must match exactly. Denied exchanges return `403`. Configure approved combinations in Nais before deploying this change. With no rules configured, all JWT-to-SAML exchanges are denied; standalone validation and SAML-to-JWT exchange are unaffected.
 
 For each rule, configure these environment variables, starting at index `0` and incrementing it for each additional rule:
 

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 
 internal const val INVALID_CLIENT = "invalid_client"
 internal const val INVALID_REQUEST = "invalid_request"
+internal const val UNAUTHORIZED_CLIENT = "unauthorized_client"
 internal const val INTERNAL_SERVER_ERROR = "internal_server_error"
 
 private val log = KotlinLogging.logger { }
@@ -50,6 +51,14 @@ object Util {
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
             .body(ErrorDescriptiveResponse(INVALID_REQUEST, errorMessage))
+    }
+
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    internal fun forbiddenResponse(errorMessage: String): ResponseEntity<Any> {
+        log.warn { errorMessage }
+        return ResponseEntity
+            .status(HttpStatus.FORBIDDEN)
+            .body(ErrorDescriptiveResponse(UNAUTHORIZED_CLIENT, errorMessage))
     }
 
     internal fun userDetails(): String? =

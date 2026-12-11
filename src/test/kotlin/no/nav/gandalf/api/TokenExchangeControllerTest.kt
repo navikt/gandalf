@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.annotation.PostConstruct
 import no.nav.gandalf.SpringBootWireMockSetup
+import no.nav.gandalf.accesstoken.AccessTokenIssuer
 import no.nav.gandalf.utils.ControllerUtil
 import no.nav.gandalf.utils.DATAPOWER_SAML_BASE64_ENCODED
 import no.nav.gandalf.utils.EXCHANGE
@@ -24,6 +25,7 @@ import org.apache.hc.core5.http.message.BasicNameValuePair
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
 import org.springframework.test.annotation.DirtiesContext
@@ -38,6 +40,9 @@ private val objectMapper = ObjectMapper()
 @ActiveProfiles("test")
 @DirtiesContext
 class TokenExchangeControllerTest : SpringBootWireMockSetup() {
+    @Autowired
+    private lateinit var issuer: AccessTokenIssuer
+
     @PostConstruct
     fun setup() {
         val controllerUtil = ControllerUtil()
@@ -243,6 +248,26 @@ class TokenExchangeControllerTest : SpringBootWireMockSetup() {
             .andExpect(MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.error").value(INVALID_REQUEST))
             .andExpect(jsonPath("$.error_description").value("Validation failed: token has expired"))
+    }
+
+    @Test
+    fun `OIDC to SAML Exchange - denied for unapproved caller`() {
+        val token = issuer.issueToken("srvDatapower").serialize()
+        mvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post(EXCHANGE)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .formPostBody(
+                        listOf(
+                            BasicNameValuePair(GRANT_TYPE, "urn:ietf:params:oauth:grant-type:token-exchange"),
+                            BasicNameValuePair(SUBJECT_TOKEN_TYPE, "urn:ietf:params:oauth:token-type:access_token"),
+                            BasicNameValuePair(SUBJECT_TOKEN, token),
+                        ),
+                    ).with(SecurityMockMvcRequestPostProcessors.httpBasic("srvDatapower", "password")),
+            ).andExpect(MockMvcResultMatchers.status().isForbidden)
+            .andExpect(jsonPath("$.error").value(UNAUTHORIZED_CLIENT))
+            .andExpect(jsonPath("$.error_description").value("JWT-to-SAML exchange is not allowed for this caller, issuer and audience"))
     }
 
     @ParameterizedTest

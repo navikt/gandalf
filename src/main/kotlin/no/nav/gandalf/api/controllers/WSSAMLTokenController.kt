@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.Timer
 import io.swagger.v3.oas.annotations.Operation
 import no.nav.gandalf.accesstoken.AccessTokenIssuer
 import no.nav.gandalf.api.WSTrustRequest
+import no.nav.gandalf.config.OidcExchangeDeniedException
 import no.nav.gandalf.ldap.CustomAuthenticationProvider
 import no.nav.gandalf.ldap.authenticate
 import no.nav.gandalf.metric.ApplicationMetric
@@ -82,6 +83,9 @@ class WSSAMLTokenController(
                         val samlToken: String = issuer.exchangeOidcToSamlToken(wsReq.decodedOidcToken!!, wsReq.username)
                         ApplicationMetric.wsSAMLTokenOk.increment()
                         ResponseEntity.status(HttpStatus.OK).body(wsReq.getResponse(samlToken))
+                    } catch (e: OidcExchangeDeniedException) {
+                        ApplicationMetric.wsExchangeOIDCTokenNotOk.increment()
+                        ResponseEntity.status(HttpStatus.FORBIDDEN).body("Error: " + e.message)
                     } catch (e: Throwable) {
                         ApplicationMetric.wsExchangeOIDCTokenNotOk.increment()
                         ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.message)

@@ -15,7 +15,7 @@ class OidcExchangePolicy {
     ): Boolean =
         !caller.isNullOrBlank() &&
             !issuer.isNullOrBlank() &&
-            rules.any { it.caller == caller && it.issuer == issuer && it.audience in audiences }
+            rules.any { it.matches(caller, issuer, audiences) }
 
     data class Rule(
         val caller: String,
@@ -27,5 +27,16 @@ class OidcExchangePolicy {
                 "OIDC exchange rules require a caller, issuer and exact audience"
             }
         }
+
+        fun matches(
+            caller: String,
+            issuer: String,
+            audiences: List<String>,
+        ): Boolean =
+            this.caller.equals(caller, ignoreCase = true) &&
+                this.issuer.trimEnd('/') == issuer.trimEnd('/') &&
+                audience in audiences
     }
 }
+
+class OidcExchangeDeniedException : RuntimeException("JWT-to-SAML exchange is not allowed for this caller, issuer and audience")

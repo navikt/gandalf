@@ -17,9 +17,11 @@ import no.nav.gandalf.api.INTERNAL_SERVER_ERROR
 import no.nav.gandalf.api.INVALID_CLIENT
 import no.nav.gandalf.api.INVALID_REQUEST
 import no.nav.gandalf.api.Util.badRequestResponse
+import no.nav.gandalf.api.Util.forbiddenResponse
 import no.nav.gandalf.api.Util.tokenHeaders
 import no.nav.gandalf.api.Util.unauthorizedResponse
 import no.nav.gandalf.api.Util.userDetails
+import no.nav.gandalf.config.OidcExchangeDeniedException
 import no.nav.gandalf.metric.ApplicationMetric
 import no.nav.gandalf.model.ErrorDescriptiveResponse
 import no.nav.gandalf.model.ExchangeTokenResponse
@@ -162,6 +164,9 @@ class TokenExchangeController {
                                     true,
                                 ),
                             )
+                    } catch (e: OidcExchangeDeniedException) {
+                        ApplicationMetric.exchangeTokenNotOk.increment()
+                        return forbiddenResponse(e.message ?: "")
                     } catch (e: Throwable) {
                         ApplicationMetric.exchangeTokenNotOk.increment()
                         return badRequestResponse(e.message ?: "")

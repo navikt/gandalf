@@ -91,6 +91,19 @@ class WSSAMLTokenControllerTest : SpringBootWireMockSetup() {
     }
 
     @Test
+    fun `SAML - WS - isExchangeOidcToSaml denied for unapproved caller`() {
+        val xmlReq = setupOIDCtoSAMLRequest("srvDatapower", "password", issuer)
+        mvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post(WS_SAMLTOKEN)
+                    .with(SecurityMockMvcRequestPostProcessors.anonymous())
+                    .contentType(MediaType.TEXT_XML)
+                    .content(xmlReq),
+            ).andExpect(MockMvcResultMatchers.status().isForbidden)
+    }
+
+    @Test
     fun `SAML - WS - isValidateSaml`() {
         val xmlReq = setupValidateRequest("srvPDP", "password", issuer)
         mvc

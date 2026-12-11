@@ -29,6 +29,8 @@ import no.nav.gandalf.accesstoken.oauth.OidcObject.Companion.RESOURCETYPE_CLAIM
 import no.nav.gandalf.accesstoken.oauth.OidcObject.Companion.VERSION_CLAIM
 import no.nav.gandalf.accesstoken.saml.SamlObject
 import no.nav.gandalf.config.LocalIssuer
+import no.nav.gandalf.config.OidcExchangeDeniedException
+import no.nav.gandalf.config.OidcExchangePolicy
 import no.nav.gandalf.model.AccessTokenResponse
 import no.nav.gandalf.model.IdentType
 import no.nav.gandalf.service.ExchangeTokenService
@@ -520,7 +522,7 @@ class AccessTokenIssuerTest : SpringBootWireMockSetup() {
     ) {
         val jwt = issuer.issueToken(subject)
         val exception =
-            assertThrows<IllegalArgumentException> {
+            assertThrows<OidcExchangeDeniedException> {
                 issuer.exchangeOidcToSamlToken(jwt.serialize(), caller, jwt.jwtClaimsSet.issueTime)
             }
         exception.message shouldBe "JWT-to-SAML exchange is not allowed for this caller, issuer and audience"
@@ -530,8 +532,27 @@ class AccessTokenIssuerTest : SpringBootWireMockSetup() {
     fun `rejects exchange of a signed ID-porten token with no audience`() {
         val token = getIDPortenTokenAcrHigh()
         val claims = SignedJWT.parse(token).jwtClaimsSet
-        val exception = assertThrows<IllegalArgumentException> { issuer.exchangeOidcToSamlToken(token, "serviceUser1", claims.issueTime) }
+        val exception = assertThrows<OidcExchangeDeniedException> { issuer.exchangeOidcToSamlToken(token, "serviceUser1", claims.issueTime) }
         exception.message shouldBe "JWT-to-SAML exchange is not allowed for this caller, issuer and audience"
+    }
+
+    @Test
+    fun `matches exchange caller case-insensitively`() {
+        val jwt = issuer.issueToken("srvPDP")
+        val saml = issuer.exchangeOidcToSamlToken(jwt.serialize(), "SRVPDP", jwt.jwtClaimsSet.issueTime)
+
+        SamlObject().apply { read(saml) }.consumerId shouldBe "SRVPDP"
+    }
+
+    @Test
+    fun `ignores trailing slash when matching exchange issuer`() {
+        val policy =
+            OidcExchangePolicy().apply {
+                rules = listOf(OidcExchangePolicy.Rule("srvPDP", "https://issuer.example/", "aud"))
+            }
+
+        policy.permits("srvPDP", "https://issuer.example", listOf("aud")) shouldBe true
+        policy.permits("srvPDP", "https://other.example", listOf("aud")) shouldBe false
     }
 
     @Test
