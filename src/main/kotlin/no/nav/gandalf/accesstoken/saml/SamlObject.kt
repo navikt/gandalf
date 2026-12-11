@@ -52,7 +52,7 @@ class SamlObject : ClockSkew {
     var consumerId: String? = null
     var identType: String? = null
     var auditTrackingId: String? = null
-    private var signatureNode: Node? = null
+    private lateinit var assertion: Element
     val format: DateTimeFormatter = DateTimeFormatter.ISO_INSTANT // DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'");
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -70,92 +70,51 @@ class SamlObject : ClockSkew {
     @Throws(ParserConfigurationException::class, SAXException::class, IOException::class)
     fun read(samlToken: String?) {
         log.info("Reading SAML token from String")
-        // get document elements
         val docBuilder = SecureXml.documentBuilder()
-        val doc = docBuilder.parse(InputSource(StringReader(samlToken!!)))
-        doc.documentElement.normalize()
-        // read Id
-        var map = doc.firstChild.attributes
-        var node = map.getNamedItem("ID")
-        if (node != null) {
-            id = node.nodeValue
+        assertion = docBuilder.parse(InputSource(StringReader(samlToken!!))).documentElement
+        if (assertion.namespaceURI != SAML_NAMESPACE || assertion.localName != "Assertion") {
+            reject("Expected a SAML assertion")
         }
-        // read IssueInstant
-        node = map.getNamedItem("IssueInstant")
-        if (node != null) {
-            issueInstant = ZonedDateTime.parse(node.nodeValue)
-        }
-        // read Issuer
-        var nList = doc.getElementsByTagName("saml2:Issuer")
-        issuer =
-            if (nList.length != 0) {
-                nList.item(0).textContent
-            } else {
-                null
-            }
-        // read NameID (Subject)
-        nList = doc.getElementsByTagName("saml2:NameID")
-        nameID =
-            if (nList.length != 0) {
-                nList.item(0).textContent
-            } else {
-                null
-            }
-        // read Conditions
-        nList = doc.getElementsByTagName("saml2:Conditions")
-        if (nList.length != 0) {
-            // read Conditions: NotBefore
-            map = nList.item(0).attributes
-            node = map.getNamedItem("NotBefore")
-            dateNotBefore =
-                if (node != null) {
-                    ZonedDateTime.parse(node.nodeValue)
-                } else {
-                    null
-                }
-            // read Conditions: NotOnOrAfter
-            node = map.getNamedItem("NotOnOrAfter")
-            notOnOrAfter =
-                if (node != null) {
-                    ZonedDateTime.parse(node.nodeValue)
-                } else {
-                    null
-                }
-        }
-        // read Attributes: identType, authenticationLevel, consumerId, auditTrackingId
-        nList = doc.getElementsByTagName("saml2:Attribute")
-        val vList = doc.getElementsByTagName("saml2:AttributeValue")
-        var attrName: String
-        for (i in 0 until nList.length) {
-            attrName =
-                nList
-                    .item(i)
-                    .attributes
-                    .getNamedItem("Name")
-                    .nodeValue
-            when (attrName) {
-                "authenticationLevel" -> {
-                    authenticationLevel = vList.item(i).textContent
-                }
-                "consumerId" -> {
-                    consumerId = vList.item(i).textContent
-                }
-                "identType" -> {
-                    identType = vList.item(i).textContent
-                }
-                "auditTrackingId" -> {
-                    auditTrackingId = vList.item(i).textContent
-                }
-            }
-        }
-        // read Signature
-        nList = doc.getElementsByTagNameNS(XMLSignature.XMLNS, "Signature")
-        signatureNode =
-            if (nList.length != 0) {
-                nList.item(0)
-            } else {
-                null
-            }
+
+        id = assertion.attribute("ID")
+        issueInstant = assertion.attribute("IssueInstant")?.let(ZonedDateTime::parse)
+        issuer = assertion.children("Issuer").singleOrNull()?.textContent
+        val subject = assertion.children("Subject").singleOrNull()
+        nameID = subject?.children("NameID")?.singleOrNull()?.textContent
+        val conditions = assertion.children("Conditions").singleOrNull()
+        dateNotBefore = conditions?.attribute("NotBefore")?.let(ZonedDateTime::parse)
+        notOnOrAfter = conditions?.attribute("NotOnOrAfter")?.let(ZonedDateTime::parse)
+
+        val attributes = assertion.children("AttributeStatement").flatMap { it.children("Attribute") }.toList()
+
+        fun attributeValue(name: String): String? =
+            attributes
+                .filter { it.getAttribute("Name") == name }
+                .singleOrNull()
+                ?.children("AttributeValue")
+                ?.singleOrNull()
+                ?.textContent
+
+        authenticationLevel = attributeValue("authenticationLevel")
+        consumerId = attributeValue("consumerId")
+        identType = attributeValue("identType")
+        auditTrackingId = attributeValue("auditTrackingId")
+    }
+
+    private fun Element.attribute(name: String): String? = getAttribute(name).takeIf { it.isNotBlank() }
+
+    private fun Element.children(
+        name: String,
+        namespace: String = SAML_NAMESPACE,
+    ): Sequence<Element> =
+        generateSequence(firstChild, Node::getNextSibling)
+            .filterIsInstance<Element>()
+            .filter { it.localName == name && it.namespaceURI == namespace }
+
+    private fun reject(reason: String): Nothing {
+        val message = "Invalid SAML token: $reason"
+        log.warn(message)
+        throw OAuthException(OAuth2Error.INVALID_REQUEST.setDescription(message))
     }
 
     @Throws(MarshalException::class, XMLSignatureException::class)
@@ -184,37 +143,36 @@ class SamlObject : ClockSkew {
             ).also { log.warn(message) }
         }
         // validate NotOnOrAfter
-        if (noaClockSkew.compareTo(notOnOrAfter!!.toInstant()) == 0 ||
-            noaClockSkew.isAfter(notOnOrAfter!!.toInstant())
-        ) {
+        val expiry = notOnOrAfter ?: reject("Missing expiration")
+        if (!noaClockSkew.isBefore(expiry.toInstant())) {
             message = "Invalid SAML token: condition notOnOrAfter: $notOnOrAfter, is not on or after: $noaClockSkew"
             throw OAuthException(
                 OAuth2Error.INVALID_REQUEST.setDescription(message).also { log.warn(message) },
             )
         }
 
-        // no validation on attributes...?
-
-        // validate Signature
-        if (signatureNode == null) {
-            message = "Invalid SAML token: Signature is missing"
-            throw OAuthException(
-                OAuth2Error.INVALID_REQUEST.setDescription(message),
-            ).also { log.warn(message) }
-        }
+        val assertionId = id?.takeIf(ASSERTION_ID::matches) ?: reject("Invalid assertion ID")
+        val signatureNode = assertion.children("Signature", XMLSignature.XMLNS).singleOrNull() ?: reject("Expected one assertion signature")
         val valContext = DOMValidateContext(keySelector, signatureNode)
         valContext.uriDereferencer = SecureXml.sameDocumentUriDereferencer()
         if (SUPPORT_RSA_SHA1) {
             valContext.setProperty("org.jcp.xml.dsig.secureValidation", false)
         }
 
-        valContext.setIdAttributeNS(signatureNode!!.parentNode as Element, null, "ID")
+        valContext.setIdAttributeNS(assertion, null, "ID")
         val factory = XMLSignatureFactory.getInstance("DOM")
         val signature = factory.unmarshalXMLSignature(valContext)
-        if (signature.signedInfo.references.any { (it as Reference).uri?.startsWith("#") != true }) {
-            message = "Invalid SAML token: Signature contains a non-local reference"
-            throw OAuthException(OAuth2Error.INVALID_REQUEST.setDescription(message)).also { log.warn(message) }
+        val reference = signature.signedInfo.references.singleOrNull() ?: reject("Expected one signature reference")
+        if (reference.uri?.startsWith("#") != true) reject("Signature contains a non-local reference")
+        if (reference.uri != "#$assertionId") reject("Signature does not reference the assertion")
+        val transforms = reference.transforms.map { it.algorithm }
+        if (transforms != listOf(Transform.ENVELOPED, CanonicalizationMethod.EXCLUSIVE) &&
+            transforms != listOf(Transform.ENVELOPED, CanonicalizationMethod.INCLUSIVE) &&
+            transforms != listOf(Transform.ENVELOPED)
+        ) {
+            reject("Unsupported assertion signature transforms")
         }
+        if (reference.digestMethod.algorithm !in SUPPORTED_DIGESTS) reject("Unsupported assertion digest algorithm")
         if (!signature.validate(valContext)) {
             if (!signature.signatureValue.validate(valContext)) {
                 message = "Invalid SAML token: Signature validation failed"
@@ -325,7 +283,10 @@ class SamlObject : ClockSkew {
         }
 
     companion object {
+        private const val SAML_NAMESPACE = "urn:oasis:names:tc:SAML:2.0:assertion"
+        private val ASSERTION_ID = Regex("[A-Za-z0-9_.-]+")
         private var clockSkew = 60L
         private const val SUPPORT_RSA_SHA1 = true
+        private val SUPPORTED_DIGESTS = setOf(DigestMethod.SHA1, DigestMethod.SHA256, DigestMethod.SHA384, DigestMethod.SHA512)
     }
 }
