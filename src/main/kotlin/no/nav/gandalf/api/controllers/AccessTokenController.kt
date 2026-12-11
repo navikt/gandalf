@@ -123,6 +123,7 @@ class AccessTokenController(
                     return try {
                         val oidcToken = issuer.issueToken(user)
                         tokenOK.increment()
+                        ApplicationMetric.issuedTokenCounterUnique(user).increment()
                         ResponseEntity
                             .status(HttpStatus.OK)
                             .headers(tokenHeaders)
@@ -234,7 +235,7 @@ class AccessTokenController(
             }
             return try {
                 val oidcToken = issuer.issueToken(username)
-                ApplicationMetric.token2Ok.increment()
+                ApplicationMetric.token2Ok(username).increment()
                 return ResponseEntity
                     .status(HttpStatus.OK)
                     .body(AccessToken2Response(oidcToken))
@@ -294,7 +295,7 @@ class AccessTokenController(
                     SamlObject().apply {
                         this.read(samlToken)
                     }
-                ApplicationMetric.samlTokenOk.increment()
+                ApplicationMetric.samlTokenOk(user).increment()
                 return ResponseEntity
                     .status(HttpStatus.OK)
                     .headers(tokenHeaders)

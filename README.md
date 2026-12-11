@@ -239,10 +239,13 @@ Key metrics:
 | `securitytokenservice_<operation>Ok_total` | Counter | Successful issuance or exchange, for example `oidctokenOk` or `samlTokenOk` |
 | `securitytokenservice_<operation>NotOk_total` | Counter | Rejected requests, for example `exchangeTokenNotOk` |
 | `securitytokenservice_<operation>Error_total` | Counter | Unexpected failures, for example `oidctokenError` |
+| `securitytokenservice_tokens_issued_total` | Counter | OIDC tokens issued, by `srvbruker` |
 | `requests_latency_seconds_<endpoint>_seconds_*` | Summary | Handler latency per endpoint |
 | `requests_latency_ldap_seconds_*` | Summary | LDAP bind latency |
 | `securitytokenservice_ldapUnavailable_total` | Counter | Authentications that failed because LDAP was unreachable, not because of invalid credentials |
 | `keystore_cert_days_remaining` | Gauge | Days until the signing certificate expires, by `key_alias` |
+
+`tokens_issued`, `oidctoken2Ok`, `samlTokenOk`, `exchangeSamlTokenOk` and `exchangeOidcTokenOk` carry a `srvbruker` label with the authenticated service account. Names that do not start with `srv` are recorded as `other`, so personal identifiers never become label values. Account names are not written to logs.
 
 No histograms are published, so latency dashboards show average and max rather than percentiles.
 

@@ -131,7 +131,7 @@ class TokenExchangeController {
                         val decodedSaml = Base64.getDecoder().decode(subjectToken.toByteArray())
                         val oidcToken: SignedJWT =
                             issuer.exchangeSamlToOidcToken(String(decodedSaml, StandardCharsets.UTF_8))
-                        ApplicationMetric.exchangeSAMLTokenOk.increment()
+                        ApplicationMetric.exchangeSAMLTokenOk(user).increment()
                         ResponseEntity
                             .status(HttpStatus.OK)
                             .headers(tokenHeaders)
@@ -149,7 +149,7 @@ class TokenExchangeController {
                         val samlToken = issuer.exchangeOidcToSamlToken(subjectToken, user)
                         val samlObj = SamlObject()
                         samlObj.read(samlToken)
-                        ApplicationMetric.exchangeOIDCTokenOk.increment()
+                        ApplicationMetric.exchangeOIDCTokenOk(user).increment()
                         ResponseEntity
                             .status(HttpStatus.OK)
                             .headers(tokenHeaders)

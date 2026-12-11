@@ -51,8 +51,20 @@ class AccessTokenControllerTest : SpringBootWireMockSetup() {
             .andExpect(jsonPath("$.token_type").value(TOKEN_TYPE))
             .andExpect(jsonPath("$.expires_in").value(3600))
         assertEquals(previousCount + 1, meter.count())
-        val counters = ApplicationMetric.meterRegistry().find("securitytokenservice_oidctokenOk").counters()
-        assertTrue(counters.all { it.id.tags.isEmpty() })
+        val issued =
+            ApplicationMetric
+                .meterRegistry()
+                .get("securitytokenservice_tokens_issued")
+                .tag("srvbruker", "srvPDP")
+                .counter()
+        assertTrue(issued.count() >= 1.0)
+    }
+
+    @Test
+    fun `srvbruker label is bounded to service accounts`() {
+        assertEquals("srvPDP", ApplicationMetric.consumerLabel("srvPDP"))
+        assertEquals("other", ApplicationMetric.consumerLabel("12345678901"))
+        assertEquals("other", ApplicationMetric.consumerLabel(null))
     }
 
     @Test

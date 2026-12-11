@@ -23,13 +23,11 @@ class ApplicationMetric(
         lateinit var requestLatencyToken: Timer
 
         // path: **/token2
-        lateinit var token2Ok: Counter
         lateinit var token2NotOk: Counter
         lateinit var token2Error: Counter
         lateinit var requestLatencyToken2: Timer
 
         // path: **/samltoken
-        lateinit var samlTokenOk: Counter
         lateinit var samlTokenNotOk: Counter
         lateinit var samlTokenError: Counter
         lateinit var requestLatencySAMLToken: Timer
@@ -38,8 +36,6 @@ class ApplicationMetric(
         lateinit var requestLatencyJwks: Timer
 
         // path: **/token/exchange
-        lateinit var exchangeSAMLTokenOk: Counter
-        lateinit var exchangeOIDCTokenOk: Counter
         lateinit var exchangeTokenNotOk: Counter
         lateinit var requestLatencyTokenExchange: Timer
 
@@ -56,6 +52,32 @@ class ApplicationMetric(
 
         /** Use for labeled (tagged) counters and cert metrics. */
         fun meterRegistry(): MeterRegistry = reg
+
+        fun issuedTokenCounterUnique(srvbruker: String?): Counter = consumerCounter("tokens_issued", "Number of tokens we have issued", srvbruker)
+
+        fun token2Ok(srvbruker: String?): Counter = consumerCounter("oidctoken2Ok", "Issued OIDC tokens (grensesnitt for stormaskin) OK.", srvbruker)
+
+        fun samlTokenOk(srvbruker: String?): Counter = consumerCounter("samlTokenOk", "Issued SAML token OK.", srvbruker)
+
+        fun exchangeSAMLTokenOk(srvbruker: String?): Counter = consumerCounter("exchangeSamlTokenOk", "Exchange SAML to OIDC token OK.", srvbruker)
+
+        fun exchangeOIDCTokenOk(srvbruker: String?): Counter = consumerCounter("exchangeOidcTokenOk", "Exchange OIDC to SAML token OK.", srvbruker)
+
+        internal fun consumerLabel(srvbruker: String?): String = srvbruker?.takeIf(SERVICE_ACCOUNT::matches) ?: OTHER_CONSUMER
+
+        private fun consumerCounter(
+            name: String,
+            description: String,
+            srvbruker: String?,
+        ): Counter =
+            Counter
+                .builder("${METRIC_PREFIX}_$name")
+                .description(description)
+                .tag("srvbruker", consumerLabel(srvbruker))
+                .register(reg)
+
+        private val SERVICE_ACCOUNT = Regex("srv[a-z0-9._-]{1,60}", RegexOption.IGNORE_CASE)
+        private const val OTHER_CONSUMER = "other"
 
         fun certDaysRemaining(
             keyAlias: String,
@@ -79,13 +101,11 @@ class ApplicationMetric(
         requestLatencyToken = Timer.builder("${LATENCY_METRIC_PREFIX}_seconds_token").description("Request latency in seconds /token.").register(registry)
 
         // path: **/token2
-        token2Ok = Counter.builder("${METRIC_PREFIX}_oidctoken2Ok").description("Issued OIDC tokens (grensesnitt for stormaskin) OK.").register(registry)
         token2NotOk = Counter.builder("${METRIC_PREFIX}_oidctoken2NotOk").description("Issued OIDC tokens (grensesnitt for stormaskin) failed pga bad request or unauthorized.").register(registry)
         token2Error = Counter.builder("${METRIC_PREFIX}_oidctoken2Error").description("Issued OIDC tokens (grensesnitt for stormaskin) failed pga internal server error.").register(registry)
         requestLatencyToken2 = Timer.builder("${LATENCY_METRIC_PREFIX}_seconds_token_2").description("Request latency in seconds /token2.").register(registry)
 
         // path: **/samltoken
-        samlTokenOk = Counter.builder("${METRIC_PREFIX}_samlTokenOk").description("Issued SAML token OK.").register(registry)
         samlTokenNotOk = Counter.builder("${METRIC_PREFIX}_samlTokenNotOk").description("Issue saml token failed pga unauthorized eller bad request error.").register(registry)
         samlTokenError = Counter.builder("${METRIC_PREFIX}_samlTokenError").description("Issued Saml tokens failed pga internal server error.").register(registry)
         requestLatencySAMLToken = Timer.builder("${LATENCY_METRIC_PREFIX}_seconds_samltoken").description("Request latency in seconds /samltoken.").register(registry)
@@ -94,8 +114,6 @@ class ApplicationMetric(
         requestLatencyJwks = Timer.builder("${LATENCY_METRIC_PREFIX}_seconds_jwks").description("Request latency in seconds /jwks.").register(registry)
 
         // path: **/token/exchange
-        exchangeSAMLTokenOk = Counter.builder("${METRIC_PREFIX}_exchangeSamlTokenOk").description("Exchange SAML to OIDC token OK.").register(registry)
-        exchangeOIDCTokenOk = Counter.builder("${METRIC_PREFIX}_exchangeOidcTokenOk").description("Exchange OIDC to SAML token OK.").register(registry)
         exchangeTokenNotOk = Counter.builder("${METRIC_PREFIX}_exchangeTokenNotOk").description("Exchange token failed.").register(registry)
         requestLatencyTokenExchange = Timer.builder("${LATENCY_METRIC_PREFIX}_seconds_token_exchange").description("Request latency in seconds /token/exchange.").register(registry)
 
