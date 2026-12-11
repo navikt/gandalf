@@ -35,7 +35,6 @@ class KeystoreReaderConfig
         fun decodeFile() =
             when {
                 !keystoreFile.isNullOrEmpty() -> {
-                    log.debug("Base64Encoded keystore: $keystoreFile")
                     writeByteArraysToFile(TARGET, Base64.getDecoder().decode(keystoreFile)).toString()
                 }
                 else -> {
