@@ -113,8 +113,11 @@ class SamlObjectTest {
     @Test
     fun `rejects forged assertion wrapping the signed original`() {
         val original = getSamlToken()
+        val signature = Regex("<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\">.*?</Signature>", RegexOption.DOT_MATCHES_ALL).find(original)!!.value
         val forged =
             original
+                .replace(signature, "")
+                .replace("ID=\"SAML-4161a46a-ebc3-403f-9d3d-4eff65a070ae\"", "ID=\"forged\"")
                 .replace("srvsecurity-token-</saml2:NameID>", "forged-subject</saml2:NameID>")
                 .replace("</saml2:Assertion>", "$original</saml2:Assertion>")
         val samlObject = SamlObject(ZonedDateTime.parse("2019-05-14T08:47:04.255Z"))
