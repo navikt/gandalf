@@ -117,7 +117,7 @@ class AccessTokenControllerTest : SpringBootWireMockSetup() {
                 jsonPath(
                     "$.error_description",
                 ).value(
-                    "Unauthorised: Authentication failed, Unable to bind as user 'cn=srvPD,OU=ServiceAccounts,dc=test,dc=local' because no such entry exists in the server.",
+                    "Unauthorised: Authentication failed, LDAP bind failed: 49 (invalid credentials)",
                 ),
             )
     }
@@ -234,7 +234,7 @@ class AccessTokenControllerTest : SpringBootWireMockSetup() {
                 jsonPath(
                     "$.error_description",
                 ).value(
-                    "Unauthorised: Authentication failed, Unable to bind as user 'cn=srvPDP,OU=ServiceAccounts,dc=test,dc=local' because the provided password was incorrect.",
+                    "Unauthorised: Authentication failed, LDAP bind failed: 49 (invalid credentials)",
                 ),
             )
     }

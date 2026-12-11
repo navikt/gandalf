@@ -41,7 +41,7 @@ class LDAPAuthentication(
                                     ApplicationMetric.ldapUnavailable.increment()
                                 }
                                 log.warn { "LDAP bind failed: $resultCode" }
-                                throw LDAPException(ldapException)
+                                throw LDAPException(resultCode ?: ResultCode.INVALID_CREDENTIALS, "LDAP bind failed: $resultCode")
                             }
                         }
                 } catch (t: Throwable) {
