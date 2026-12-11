@@ -4,6 +4,7 @@ import no.nav.gandalf.TestKeySelector
 import no.nav.gandalf.WireMockInitializer
 import no.nav.gandalf.accesstoken.saml.SamlObject
 import no.nav.gandalf.keystore.KeyStoreReader
+import no.nav.gandalf.keystore.X509KeySelector
 import no.nav.gandalf.utils.getAlteredSamlToken
 import no.nav.gandalf.utils.getSamlToken
 import org.junit.Assert
@@ -19,6 +20,12 @@ import org.springframework.test.context.ContextConfiguration
 import org.xml.sax.SAXException
 import java.time.ZonedDateTime
 import javax.xml.crypto.KeySelector
+import javax.xml.crypto.KeySelectorException
+import javax.xml.crypto.dsig.SignatureMethod
+import javax.xml.crypto.dsig.XMLSignatureFactory
+import javax.xml.crypto.dsig.dom.DOMValidateContext
+import javax.xml.crypto.dsig.keyinfo.KeyInfoFactory
+import javax.xml.parsers.DocumentBuilderFactory
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -30,6 +37,9 @@ class SamlObjectTest {
 
     @Autowired
     private lateinit var keyStoreReader: KeyStoreReader
+
+    @Autowired
+    private lateinit var x509KeySelector: X509KeySelector
 
     @Test
     fun `Read SAML Token`() {
@@ -92,6 +102,47 @@ class SamlObjectTest {
 
         val exception = assertThrows<OAuthException> { samlObject.validate(keySelector) }
         assertTrue(exception.message!!.contains("does not reference the assertion"))
+    }
+
+    @Test
+    fun `rejects document whose root is not an assertion`() {
+        val exception = assertThrows<OAuthException> { SamlObject().read("<Envelope>${getSamlToken()}</Envelope>") }
+        assertTrue(exception.message!!.contains("Expected a SAML assertion"))
+    }
+
+    @Test
+    fun `rejects forged assertion wrapping the signed original`() {
+        val original = getSamlToken()
+        val forged =
+            original
+                .replace("srvsecurity-token-</saml2:NameID>", "forged-subject</saml2:NameID>")
+                .replace("</saml2:Assertion>", "$original</saml2:Assertion>")
+        val samlObject = SamlObject(ZonedDateTime.parse("2019-05-14T08:47:04.255Z"))
+        samlObject.read(forged)
+
+        assertThrows<OAuthException> { samlObject.validate(keySelector) }
+        Assert.assertEquals("forged-subject", samlObject.nameID)
+    }
+
+    @Test
+    fun `rejects assertion with more than one signature`() {
+        val token = getSamlToken()
+        val signature = Regex("<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\">.*?</Signature>", RegexOption.DOT_MATCHES_ALL).find(token)!!.value
+        val samlObject = SamlObject(ZonedDateTime.parse("2019-05-14T08:47:04.255Z"))
+        samlObject.read(token.replace(signature, signature + signature))
+
+        val exception = assertThrows<OAuthException> { samlObject.validate(keySelector) }
+        assertTrue(exception.message!!.contains("Expected one assertion signature"))
+    }
+
+    @Test
+    fun `rejects untrusted signing certificate for RSA-SHA256`() {
+        val keyInfoFactory = KeyInfoFactory.getInstance("DOM")
+        val keyInfo = keyInfoFactory.newKeyInfo(listOf(keyInfoFactory.newX509Data(listOf(keyStoreReader.signingCertificate))))
+        val method = XMLSignatureFactory.getInstance("DOM").newSignatureMethod(SignatureMethod.RSA_SHA256, null)
+        val context = DOMValidateContext(keySelector, DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument())
+
+        assertThrows<KeySelectorException> { x509KeySelector.select(keyInfo, KeySelector.Purpose.VERIFY, method, context) }
     }
 
     @Test

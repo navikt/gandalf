@@ -119,38 +119,7 @@ class SamlObject : ClockSkew {
 
     @Throws(MarshalException::class, XMLSignatureException::class)
     fun validate(keySelector: KeySelector?) {
-        val maxClockSkew = getMaxClockSkew()
-        val nbfClockSkew = now.toInstant().plusSeconds(maxClockSkew)
-        val noaClockSkew = now.toInstant().minusSeconds(maxClockSkew)
-        val message: String
-        // validate issuer
-        if (issuer.isNullOrEmpty()) {
-            message = "Invalid SAML token: Issuer is empty"
-            throw OAuthException(OAuth2Error.INVALID_REQUEST.setDescription(message)).also { log.warn(message) }
-        }
-
-        // validate NameID
-        if (nameID.isNullOrEmpty()) {
-            message = "Invalid SAML token: NameID is empty"
-            throw OAuthException(OAuth2Error.INVALID_REQUEST.setDescription(message)).also { log.warn(message) }
-        }
-
-        // validate NotBefore
-        if (dateNotBefore != null && nbfClockSkew.isBefore(dateNotBefore!!.toInstant())) {
-            message = "Invalid SAML token: condition nbf: $dateNotBefore, is before: $nbfClockSkew"
-            throw OAuthException(
-                OAuth2Error.INVALID_REQUEST.setDescription(message),
-            ).also { log.warn(message) }
-        }
-        // validate NotOnOrAfter
-        val expiry = notOnOrAfter ?: reject("Missing expiration")
-        if (!noaClockSkew.isBefore(expiry.toInstant())) {
-            message = "Invalid SAML token: condition notOnOrAfter: $notOnOrAfter, is not on or after: $noaClockSkew"
-            throw OAuthException(
-                OAuth2Error.INVALID_REQUEST.setDescription(message).also { log.warn(message) },
-            )
-        }
-
+        validateClaims()
         val assertionId = id?.takeIf(ASSERTION_ID::matches) ?: reject("Invalid assertion ID")
         val signatureNode = assertion.children("Signature", XMLSignature.XMLNS).singleOrNull() ?: reject("Expected one assertion signature")
         val valContext = DOMValidateContext(keySelector, signatureNode)
@@ -160,39 +129,42 @@ class SamlObject : ClockSkew {
         }
 
         valContext.setIdAttributeNS(assertion, null, "ID")
-        val factory = XMLSignatureFactory.getInstance("DOM")
-        val signature = factory.unmarshalXMLSignature(valContext)
-        val reference = signature.signedInfo.references.singleOrNull() ?: reject("Expected one signature reference")
+        val signature = XMLSignatureFactory.getInstance("DOM").unmarshalXMLSignature(valContext)
+        validateReference(signature.signedInfo.references.singleOrNull() ?: reject("Expected one signature reference"), assertionId)
+        if (!signature.validate(valContext)) {
+            if (!signature.signatureValue.validate(valContext)) reject("Signature validation failed")
+            signature.signedInfo.references
+                .filterIsInstance<Reference>()
+                .firstOrNull { !it.validate(valContext) }
+                ?.let { reject("Signature validation failed on reference ${it.uri}") }
+            reject("validation failed")
+        }
+        log.info("SAML validation is OK for issuer: $issuer")
+    }
+
+    private fun validateClaims() {
+        val maxClockSkew = getMaxClockSkew()
+        val nbfClockSkew = now.toInstant().plusSeconds(maxClockSkew)
+        val noaClockSkew = now.toInstant().minusSeconds(maxClockSkew)
+        if (issuer.isNullOrEmpty()) reject("Issuer is empty")
+        if (nameID.isNullOrEmpty()) reject("NameID is empty")
+        dateNotBefore?.takeIf { nbfClockSkew.isBefore(it.toInstant()) }?.let {
+            reject("condition nbf: $it, is before: $nbfClockSkew")
+        }
+        val expiry = notOnOrAfter ?: reject("Missing expiration")
+        if (!noaClockSkew.isBefore(expiry.toInstant())) {
+            reject("condition notOnOrAfter: $expiry, is not on or after: $noaClockSkew")
+        }
+    }
+
+    private fun validateReference(
+        reference: Reference,
+        assertionId: String,
+    ) {
         if (reference.uri?.startsWith("#") != true) reject("Signature contains a non-local reference")
         if (reference.uri != "#$assertionId") reject("Signature does not reference the assertion")
-        val transforms = reference.transforms.map { it.algorithm }
-        if (transforms != listOf(Transform.ENVELOPED, CanonicalizationMethod.EXCLUSIVE) &&
-            transforms != listOf(Transform.ENVELOPED, CanonicalizationMethod.INCLUSIVE) &&
-            transforms != listOf(Transform.ENVELOPED)
-        ) {
-            reject("Unsupported assertion signature transforms")
-        }
+        if (reference.transforms.map { it.algorithm } !in SUPPORTED_TRANSFORMS) reject("Unsupported assertion signature transforms")
         if (reference.digestMethod.algorithm !in SUPPORTED_DIGESTS) reject("Unsupported assertion digest algorithm")
-        if (!signature.validate(valContext)) {
-            if (!signature.signatureValue.validate(valContext)) {
-                message = "Invalid SAML token: Signature validation failed"
-                throw OAuthException(
-                    OAuth2Error.INVALID_REQUEST.setDescription(message),
-                ).also { log.warn(message) }
-            }
-            for (ref in signature.signedInfo.references) {
-                if (!(ref as Reference).validate(valContext)) {
-                    message = "Invalid SAML token: Signature validation failed on reference ${ref.uri}"
-                    throw OAuthException(
-                        OAuth2Error.INVALID_REQUEST.setDescription(message),
-                    ).also { log.warn(message) }
-                }
-            }
-            message = "Invalid SAML token: validation failed"
-            throw OAuthException(OAuth2Error.INVALID_REQUEST.setDescription(message)).also { log.warn(message) }
-        }
-        message = "SAML validation is OK for issuer: $issuer"
-        log.info(message)
     }
 
     fun expiresIn(): Long =
@@ -288,5 +260,11 @@ class SamlObject : ClockSkew {
         private var clockSkew = 60L
         private const val SUPPORT_RSA_SHA1 = true
         private val SUPPORTED_DIGESTS = setOf(DigestMethod.SHA1, DigestMethod.SHA256, DigestMethod.SHA384, DigestMethod.SHA512)
+        private val SUPPORTED_TRANSFORMS =
+            setOf(
+                listOf(Transform.ENVELOPED),
+                listOf(Transform.ENVELOPED, CanonicalizationMethod.EXCLUSIVE),
+                listOf(Transform.ENVELOPED, CanonicalizationMethod.INCLUSIVE),
+            )
     }
 }
