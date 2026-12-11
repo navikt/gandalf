@@ -1,0 +1,6 @@
+{
+  "issuer": "https://test.idporten.no",
+  "authorization_endpoint": "https://login.test.idporten.no/authorize",
+  "token_endpoint": "https://test.idporten.no/token",
+  "jwks_uri": "https://test.idporten.no/jwk.json"
+}

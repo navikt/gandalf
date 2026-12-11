@@ -35,11 +35,6 @@ class ApplicationMetric(
         // path: **/jwks
         lateinit var requestLatencyJwks: Timer
 
-        // path: **/token/exchangedifi
-        lateinit var exchangeDIFIOk: Counter
-        lateinit var exchangeDIFINotOk: Counter
-        lateinit var requestLatencyTokenExchangeDIFI: Timer
-
         // path: **/token/exchange
         lateinit var exchangeTokenNotOk: Counter
         lateinit var requestLatencyTokenExchange: Timer
@@ -127,11 +122,6 @@ class ApplicationMetric(
 
         // path: **/jwks
         requestLatencyJwks = Timer.builder("${LATENCY_METRIC_PREFIX}_seconds_jwks").description("Request latency in seconds /jwks.").register(registry)
-
-        // path: **/token/exchangedifi
-        exchangeDIFIOk = Counter.builder("${METRIC_PREFIX}_exchangeDifiTokenOk").description("Exchange difi token OK.").register(registry)
-        exchangeDIFINotOk = Counter.builder("${METRIC_PREFIX}_exchangeDifiTokenNotOk").description("Exchange difi token failed.").register(registry)
-        requestLatencyTokenExchangeDIFI = Timer.builder("${LATENCY_METRIC_PREFIX}_token_exchangedifi").description("Request latency in seconds /token/exchangedifi.").register(registry)
 
         // path: **/token/exchange
         exchangeTokenNotOk = Counter.builder("${METRIC_PREFIX}_exchangeTokenNotOk").description("Exchange token failed.").register(registry)

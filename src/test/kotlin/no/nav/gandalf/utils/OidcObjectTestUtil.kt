@@ -49,5 +49,3 @@ internal fun getOriginalJwkSet(): JWKSet {
         """
     return JWKSet.parse(jwks)
 }
-
-internal fun getDifiOidcToken() = getIDPortenTokenAcrHigh()

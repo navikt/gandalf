@@ -1,6 +1,5 @@
 package no.nav.gandalf.accesstoken
 
-import com.google.gson.GsonBuilder
 import com.nimbusds.jose.JOSEException
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.jwk.JWK
@@ -15,7 +14,6 @@ import no.nav.gandalf.accesstoken.saml.SamlObject
 import no.nav.gandalf.config.ExternalIssuer
 import no.nav.gandalf.config.LocalIssuer
 import no.nav.gandalf.keystore.KeyStoreReader
-import no.nav.gandalf.model.Consumer
 import no.nav.gandalf.model.IdentType
 import no.nav.gandalf.service.RsaKeysProvider
 import org.springframework.stereotype.Component
@@ -38,11 +36,11 @@ class AccessTokenIssuer(
     private val keyStoreReader: KeyStoreReader,
     private val externalIssuersConfig: ExternalIssuer,
     private val localIssuerConfig: LocalIssuer,
-    private val gsonBuilder: GsonBuilder,
 ) : IssuerConfig {
     final override val issuer = localIssuerConfig.issuer
     private val domain = getDomainFromIssuerURL(this.issuer)
     private lateinit var knownIssuers: MutableList<IssuerConfig>
+    private val idPortenIssuer = IssuerConfig.from(externalIssuersConfig.configurationIdPorten)
 
     @PostConstruct
     @Throws(ParseException::class)
@@ -61,12 +59,6 @@ class AccessTokenIssuer(
                 IssuerConfig.from(
                     externalIssuersConfig.issuerAzureAd,
                     externalIssuersConfig.jwksEndpointAzuread,
-                ),
-                IssuerConfig.from(
-                    externalIssuersConfig.configurationDIFIOIDCUrl,
-                ),
-                IssuerConfig.from(
-                    externalIssuersConfig.configurationDIFIMaskinportenUrl,
                 ),
                 IssuerConfig.from(
                     externalIssuersConfig.configurationTokenX,
@@ -95,12 +87,19 @@ class AccessTokenIssuer(
     fun validateOidcToken(
         oidcToken: String?,
         now: Date,
+    ): OidcObject = validateOidcToken(oidcToken, now, allowIdPorten = false)
+
+    private fun validateOidcToken(
+        oidcToken: String?,
+        now: Date,
+        allowIdPorten: Boolean,
     ): OidcObject {
         require(!oidcToken.isNullOrEmpty()) { "Validation failed: OidcToken is null or empty" }
         val oidcObj = OidcObject(oidcToken)
         oidcObj.setMaxClockSkew(localIssuerConfig.clockSkewOidc)
         val knownIssuer =
             knownIssuers.map { it }.singleOrNull { it.issuer == oidcObj.issuer }
+                ?: idPortenIssuer.takeIf { allowIdPorten && it.issuer == oidcObj.issuer }
                 ?: throw IllegalArgumentException("Validation failed: the oidcToken is issued by unknown issuer: " + oidcObj.issuer)
         oidcObj.validate(knownIssuer, now)
         return oidcObj
@@ -197,7 +196,7 @@ class AccessTokenIssuer(
         now: Date = OidcObject.toDate(ZonedDateTime.now().minusSeconds(SAML_ISSUE_SKEW_SECONDS)),
     ): String {
         log.info("Issuing SAML from JWT: exchangeOidcToSamlToken")
-        val oidcObj = validateOidcToken(token, now)
+        val oidcObj = validateOidcToken(token, now, allowIdPorten = true)
 
         return samlObject(toZonedDateTime(now)) {
             issuer = SAML_ISSUER
@@ -234,47 +233,6 @@ class AccessTokenIssuer(
             "Level4", "idporten-loa-high" -> "4"
             else -> DEFAULT_SAML_AUTHLEVEL
         }
-
-    @JvmOverloads
-    @Throws(Exception::class)
-    fun exchangeDifiTokenToOidc(
-        difiToken: String?,
-        now: Date = OidcObject.toDate(ZonedDateTime.now()),
-    ): SignedJWT {
-        log.info("Issuing a Exchange token for DIFI-Accesstoken")
-        require(!difiToken.isNullOrEmpty()) { "Validation failed: OidcToken is null or empty" }
-        val difiOidcObj = OidcObject(difiToken)
-        val knownIssuer: IssuerConfig =
-            knownIssuers.map { it }.singleOrNull { it.issuer == difiOidcObj.issuer }
-                ?: throw IllegalArgumentException("Validation failed: the oidcToken is issued by unknown issuer: " + difiOidcObj.issuer)
-        log.info("DIFI accessToken from issuer: " + knownIssuer.issuer)
-        difiOidcObj.validate(knownIssuer, now)
-
-        // issue new oidc token
-        val oidcObj = OidcObject(toZonedDateTime(now), OIDC_DURATION_TIME)
-        val subject = getSubjectFromDifiToken(difiOidcObj.getClaim("consumer"))
-        // val subject = difiOidcObj.getClaim("client_orgno") as String
-        oidcObj.subject = subject
-        oidcObj.setOrgno(subject)
-        oidcObj.issuer = this.issuer
-        oidcObj.version = OIDC_VERSION
-        oidcObj.azp = subject
-        oidcObj.resourceType = getIdentType(subject)
-        oidcObj.auditTrackingId = difiOidcObj.id
-        val copyClaims = listOf("aud")
-        return oidcObj.getSignedTokenCopyAndAddClaimsFrom(
-            difiOidcObj,
-            copyClaims,
-            keyStore.currentRSAKey,
-            OIDC_SIGNINGALG,
-        )
-    }
-
-    fun getSubjectFromDifiToken(consumer: Any?): String {
-        val gson = gsonBuilder.create()
-        val consumerObj = gson.fromJson(gson.toJson(consumer), Consumer::class.java)
-        return consumerObj.ID?.let { consumerObj.ID!!.split(":")[1] } ?: ""
-    }
 
     override fun getKeyByKeyId(keyId: String?): RSAKey? =
         when {

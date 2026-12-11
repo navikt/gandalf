@@ -78,7 +78,6 @@ dependencies {
     implementation("ch.qos.logback:logback-core:$logbackClassic")
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
-    implementation("com.google.code.gson:gson")
     implementation("com.nimbusds:oauth2-oidc-sdk:$nimbus")
     implementation("com.unboundid:unboundid-ldapsdk:$unboundid")
     implementation("io.github.microutils:kotlin-logging:$kotlinLoggin")

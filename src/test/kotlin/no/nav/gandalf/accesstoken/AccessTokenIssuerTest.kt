@@ -16,7 +16,6 @@ import no.nav.gandalf.accesstoken.AccessTokenIssuer.Companion.getIdentType
 import no.nav.gandalf.accesstoken.oauth.OidcObject
 import no.nav.gandalf.accesstoken.oauth.OidcObject.Companion.AUTHTIME_CLAIM
 import no.nav.gandalf.accesstoken.oauth.OidcObject.Companion.AZP_CLAIM
-import no.nav.gandalf.accesstoken.oauth.OidcObject.Companion.CLIENT_ORGNO_CLAIM
 import no.nav.gandalf.accesstoken.oauth.OidcObject.Companion.RESOURCETYPE_CLAIM
 import no.nav.gandalf.accesstoken.oauth.OidcObject.Companion.VERSION_CLAIM
 import no.nav.gandalf.accesstoken.saml.SamlObject
@@ -43,7 +42,6 @@ import no.nav.gandalf.utils.getTokenDingsAzureADB2CToken
 import no.nav.gandalf.utils.getTokenDingsIdportenToken
 import org.junit.Assert
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
@@ -364,32 +362,19 @@ class AccessTokenIssuerTest : SpringBootWireMockSetup() {
     }
 
     @Test
-    @Throws(java.lang.Exception::class)
-    fun `Exchange Maskinporten Token To Oidc`() {
-        val difiToken: String = getMaskinportenToken()
-        val difiJwt = SignedJWT.parse(difiToken).jwtClaimsSet
-        val subject = issuer.getSubjectFromDifiToken(difiJwt.getClaim("consumer"))
-        val issueAt = difiJwt.issueTime
-        // exchange token
-        val oidcToken = issuer.exchangeDifiTokenToOidc(difiToken, issueAt)
-        // check issued token
-        val jwt = oidcToken.jwtClaimsSet
-        assertEquals(jwt.subject, subject)
-        assertEquals(jwt.getClaim(AZP_CLAIM), subject)
-        assertEquals(jwt.issuer, issuer.issuer)
-        assertEquals(jwt.getStringClaim(VERSION_CLAIM), OIDC_VERSION)
-        assertEquals(jwt.getClaim(CLIENT_ORGNO_CLAIM), subject)
-        assertNotNull(jwt.jwtid)
-        assertEquals(jwt.getClaim(RESOURCETYPE_CLAIM), IdentType.SAMHANDLER.value)
-        assertEquals(jwt.getStringClaim(OidcObject.TRACKING_CLAIM), difiJwt.jwtid)
-        assertEquals(jwt.audience.size.toLong(), difiJwt.audience.size.toLong())
-        for (i in jwt.audience.indices) {
-            assertEquals(jwt.audience[i], difiJwt.audience[i])
-        }
-        assertEquals(0, jwt.issueTime.compareTo(issueAt).toLong())
-        assertEquals(0, jwt.notBeforeTime.compareTo(issueAt).toLong())
-        assertEquals(jwt.getLongClaim(AUTHTIME_CLAIM) as Long, jwt.issueTime.time / 1000)
-        assertEquals((jwt.expirationTime.time - jwt.issueTime.time) / 1000, OIDC_DURATION_TIME)
+    fun `reject direct ID-porten token for standalone validation`() {
+        assertRejectedByValidation(getIDPortenTokenAcrHigh())
+    }
+
+    @Test
+    fun `reject Maskinporten token for standalone validation`() {
+        assertRejectedByValidation(getMaskinportenToken())
+    }
+
+    private fun assertRejectedByValidation(token: String) {
+        val claims = SignedJWT.parse(token).jwtClaimsSet
+        val exception = assertThrows<IllegalArgumentException> { issuer.validateOidcToken(token, claims.issueTime) }
+        exception.message shouldBe "Validation failed: the oidcToken is issued by unknown issuer: ${claims.issuer}"
     }
 
     @Test
@@ -485,9 +470,9 @@ class AccessTokenIssuerTest : SpringBootWireMockSetup() {
 
     @Test
     fun `authlevel with new acr idporten-loa-substantial`() {
-        val jwt = getIDPortenTokenAcrSubstantial()
-        val claims = SignedJWT.parse(jwt).jwtClaimsSet
-        val saml = issuer.exchangeOidcToSamlToken(jwt, "serviceUser1", claims.issueTime)
+        val token = getIDPortenTokenAcrSubstantial()
+        val claims = SignedJWT.parse(token).jwtClaimsSet
+        val saml = issuer.exchangeOidcToSamlToken(token, "serviceUser1", claims.issueTime)
 
         SamlObject().apply { read(saml) }.asClue {
             it.issuer shouldBe "IS02"
@@ -500,9 +485,9 @@ class AccessTokenIssuerTest : SpringBootWireMockSetup() {
 
     @Test
     fun `authlevel with new acr idporten-loa-high`() {
-        val jwt = getIDPortenTokenAcrHigh()
-        val claims = SignedJWT.parse(jwt).jwtClaimsSet
-        val saml = issuer.exchangeOidcToSamlToken(jwt, "serviceUser1", claims.issueTime)
+        val token = getIDPortenTokenAcrHigh()
+        val claims = SignedJWT.parse(token).jwtClaimsSet
+        val saml = issuer.exchangeOidcToSamlToken(token, "serviceUser1", claims.issueTime)
 
         SamlObject().apply { read(saml) }.asClue {
             it.issuer shouldBe "IS02"
@@ -511,6 +496,15 @@ class AccessTokenIssuerTest : SpringBootWireMockSetup() {
             it.authenticationLevel shouldBe "4"
             it.consumerId shouldBe "serviceUser1"
         }
+    }
+
+    @Test
+    fun `reject Maskinporten token for SAML exchange`() {
+        val token = getMaskinportenToken()
+        val claims = SignedJWT.parse(token).jwtClaimsSet
+        val exception = assertThrows<IllegalArgumentException> { issuer.exchangeOidcToSamlToken(token, "serviceUser1", claims.issueTime) }
+
+        exception.message shouldBe "Validation failed: the oidcToken is issued by unknown issuer: ${claims.issuer}"
     }
 
     @Test
