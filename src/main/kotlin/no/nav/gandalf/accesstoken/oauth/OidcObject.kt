@@ -228,7 +228,7 @@ class OidcObject : ClockSkew {
             signedJWT.sign(signer)
             return signedJWT
         } catch (e: JOSEException) {
-            log.error("Could not sign the jwt with claimSet: $claimsSet")
+            log.error("Could not sign the JWT")
             throw RuntimeException(e)
         }
     }

@@ -10,7 +10,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
-import mu.KotlinLogging
 import no.nav.gandalf.accesstoken.AccessTokenIssuer
 import no.nav.gandalf.accesstoken.saml.SamlObject
 import no.nav.gandalf.api.INTERNAL_SERVER_ERROR
@@ -48,8 +47,6 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
-
-private val log = KotlinLogging.logger { }
 
 @RestController
 @RequestMapping("rest/v1/sts", produces = ["application/json"])
@@ -126,7 +123,7 @@ class AccessTokenController(
                     return try {
                         val oidcToken = issuer.issueToken(user)
                         tokenOK.increment()
-                        ApplicationMetric.issuedTokenCounterUnique(user).increment()
+                        ApplicationMetric.tokensIssued.increment()
                         ResponseEntity
                             .status(HttpStatus.OK)
                             .headers(tokenHeaders)
@@ -236,10 +233,9 @@ class AccessTokenController(
                 token2NotOk.increment()
                 return unauthorizedResponse(e, e.message ?: "")
             }
-            log.info("Issue OIDC token2 for user: $username")
             return try {
                 val oidcToken = issuer.issueToken(username)
-                ApplicationMetric.token2Ok(username ?: "unknown").increment()
+                ApplicationMetric.token2Ok.increment()
                 return ResponseEntity
                     .status(HttpStatus.OK)
                     .body(AccessToken2Response(oidcToken))
@@ -293,14 +289,13 @@ class AccessTokenController(
                     samlTokenNotOk.increment()
                     return unauthorizedResponse(Throwable(), "Unauthorized")
                 }
-            log.info("Issue SAML token for: $user")
             return try {
                 val samlToken = issuer.issueSamlToken(user, user, AccessTokenIssuer.DEFAULT_SAML_AUTHLEVEL)
                 val samlObj =
                     SamlObject().apply {
                         this.read(samlToken)
                     }
-                ApplicationMetric.samlTokenOk(user).increment()
+                ApplicationMetric.samlTokenOk.increment()
                 return ResponseEntity
                     .status(HttpStatus.OK)
                     .headers(tokenHeaders)

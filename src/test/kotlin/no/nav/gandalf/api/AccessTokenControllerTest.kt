@@ -2,6 +2,7 @@ package no.nav.gandalf.api
 
 import jakarta.annotation.PostConstruct
 import no.nav.gandalf.SpringBootWireMockSetup
+import no.nav.gandalf.metric.ApplicationMetric
 import no.nav.gandalf.utils.ControllerUtil
 import no.nav.gandalf.utils.GRANT_TYPE
 import no.nav.gandalf.utils.SAML_TOKEN
@@ -10,6 +11,8 @@ import no.nav.gandalf.utils.TOKEN
 import no.nav.gandalf.utils.TOKEN2
 import no.nav.gandalf.utils.TOKEN_TYPE
 import org.apache.hc.core5.http.message.BasicNameValuePair
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
@@ -31,6 +34,8 @@ class AccessTokenControllerTest : SpringBootWireMockSetup() {
     // GET Path: /token
     @Test
     fun `Get OIDC Token`() {
+        val meter = ApplicationMetric.meterRegistry().get("securitytokenservice_tokens_issued").counter()
+        val previousCount = meter.count()
         mvc
             .perform(
                 MockMvcRequestBuilders
@@ -45,6 +50,9 @@ class AccessTokenControllerTest : SpringBootWireMockSetup() {
             .andExpect(jsonPath("$.access_token").isString)
             .andExpect(jsonPath("$.token_type").value(TOKEN_TYPE))
             .andExpect(jsonPath("$.expires_in").value(3600))
+        assertEquals(previousCount + 1, meter.count())
+        val counters = ApplicationMetric.meterRegistry().find("securitytokenservice_tokens_issued").counters()
+        assertTrue(counters.all { it.id.tags.isEmpty() })
     }
 
     @Test
