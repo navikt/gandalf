@@ -1597,7 +1597,7 @@
         "id": 26,
         "type": "timeseries",
         "title": "Top consumers",
-        "description": "The 10 service users that receive the most OIDC tokens.",
+        "description": "The 10 service users with the most successful token requests across /token, /token2, /samltoken and /token/exchange.",
         "datasource": {
           "type": "prometheus",
           "uid": "${datasource}"
@@ -1642,7 +1642,7 @@
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "expr": "topk(10, sum by (srvbruker) (rate(securitytokenservice_tokens_issued_total{namespace=\"aura\", app=\"$app\"}[$__rate_interval])))",
+            "expr": "topk(10, sum by (srvbruker) (rate({__name__=~\"securitytokenservice_(tokens_issued|oidctoken2Ok|samlTokenOk|exchangeSamlTokenOk|exchangeOidcTokenOk)_total\", namespace=\"aura\", app=\"$app\"}[$__rate_interval])))",
             "legendFormat": "{{srvbruker}}"
           }
         ]
