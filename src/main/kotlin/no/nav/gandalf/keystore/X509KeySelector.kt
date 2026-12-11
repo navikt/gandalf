@@ -19,6 +19,7 @@ import javax.xml.crypto.KeySelectorException
 import javax.xml.crypto.KeySelectorResult
 import javax.xml.crypto.XMLCryptoContext
 import javax.xml.crypto.XMLStructure
+import javax.xml.crypto.dsig.SignatureMethod
 import javax.xml.crypto.dsig.keyinfo.KeyInfo
 import javax.xml.crypto.dsig.keyinfo.X509Data
 
@@ -29,7 +30,7 @@ class X509KeySelector(
     @param:Value("\${nav.truststore.path}") private val truststoreFile: String?,
     @param:Value("\${nav.truststore.password}") private val truststorePassword: String?,
 ) : KeySelector() {
-    private var trustManager: X509TrustManager? = null
+    private val trustManager: X509TrustManager by lazy { x509TrustManager }
 
     init {
         setOrThrow(TRUSTSTORE_FILENAME_PROPERTYNAME, truststoreFile)
@@ -57,17 +58,11 @@ class X509KeySelector(
             val info = `object` as XMLStructure
             if (info is X509Data) {
                 for (cert in info.content) {
-                    if (cert is X509Certificate) {
-                        if (algEquals(method.algorithm, cert.publicKey.algorithm)) {
-                            try {
-                                if (trustManager == null) {
-                                    trustManager = x509TrustManager
-                                }
-                                trustManager!!.checkServerTrusted(arrayOf(cert), "RSA")
-                            } catch (e: CertificateException) {
-                                log.info("The certificate is not trusted by a Root CA" + e.message)
-                                throw RuntimeException("This certificate is not trusted by a Root CA", e)
-                            }
+                    if (cert is X509Certificate && algEquals(method.algorithm, cert.publicKey.algorithm)) {
+                        try {
+                            trustManager.checkServerTrusted(arrayOf(cert), "RSA")
+                        } catch (e: CertificateException) {
+                            throw KeySelectorException("SAML signing certificate is not trusted", e)
                         }
                         return KeySelectorResult { cert.publicKey }
                     }
@@ -133,12 +128,10 @@ class X509KeySelector(
         fun algEquals(
             algURI: String,
             algName: String,
-        ): Boolean =
-            algName.equals(
-                "RSA",
-                ignoreCase = true,
-            ) &&
-                algURI.equals("http://www.w3.org/2000/09/xmldsig#rsa-sha1", ignoreCase = true)
+        ): Boolean = algName.equals("RSA", ignoreCase = true) && algURI in SUPPORTED_SIGNATURE_METHODS
+
+        private val SUPPORTED_SIGNATURE_METHODS =
+            setOf(SignatureMethod.RSA_SHA1, SignatureMethod.RSA_SHA256, SignatureMethod.RSA_SHA384, SignatureMethod.RSA_SHA512)
     }
 
     fun trustManageFacHandle(block: () -> TrustManagerFactory): TrustManagerFactory {
