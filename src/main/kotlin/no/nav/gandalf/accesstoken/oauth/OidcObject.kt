@@ -284,6 +284,8 @@ class OidcObject : ClockSkew {
         (audience as ArrayList<String>).add(aud2)
     }
 
+    fun audiences(): List<String> = audience.orEmpty()
+
     fun setOrgno(orgno: String) {
         this.orgno = orgno
     }

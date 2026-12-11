@@ -38,6 +38,29 @@ token.x.well.known.url: http://localhost:1113/default/.well-known/openid-configu
 application:
   oidc:
     issuer: https://security-token-service.nais.preprod.local
+  oidc-exchange:
+    rules:
+      - caller: srvPDP
+        issuer: ${application.oidc.issuer}
+        audience: srvPDP
+      - caller: ${application.service.username}
+        issuer: ${application.oidc.issuer}
+        audience: ${application.service.username}
+      - caller: serviceUser1
+        issuer: ${application.oidc.issuer}
+        audience: F123456
+      - caller: serviceUser1
+        issuer: ${application.oidc.issuer}
+        audience: srvDoh
+      - caller: ${application.service.username}
+        issuer: ${application.external.issuer.openam}
+        audience: freg-token-provider-t0
+      - caller: serviceUser1
+        issuer: https://tokendings.dev-gcp.nais.io
+        audience: dev-gcp:plattformsikkerhet:api-dings
+      - caller: serviceUser1
+        issuer: https://test.idporten.no
+        audience: test-idporten-client
   clock:
     skew:
       saml: 60

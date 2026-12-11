@@ -13,6 +13,7 @@ import no.nav.gandalf.accesstoken.oauth.OidcObject
 import no.nav.gandalf.accesstoken.saml.SamlObject
 import no.nav.gandalf.config.ExternalIssuer
 import no.nav.gandalf.config.LocalIssuer
+import no.nav.gandalf.config.OidcExchangePolicy
 import no.nav.gandalf.keystore.KeyStoreReader
 import no.nav.gandalf.model.IdentType
 import no.nav.gandalf.service.RsaKeysProvider
@@ -36,6 +37,7 @@ class AccessTokenIssuer(
     private val keyStoreReader: KeyStoreReader,
     private val externalIssuersConfig: ExternalIssuer,
     private val localIssuerConfig: LocalIssuer,
+    private val oidcExchangePolicy: OidcExchangePolicy,
 ) : IssuerConfig {
     final override val issuer = localIssuerConfig.issuer
     private val domain = getDomainFromIssuerURL(this.issuer)
@@ -197,6 +199,9 @@ class AccessTokenIssuer(
     ): String {
         log.info("Issuing SAML from JWT: exchangeOidcToSamlToken")
         val oidcObj = validateOidcToken(token, now, allowIdPorten = true)
+        require(oidcExchangePolicy.permits(username, oidcObj.issuer, oidcObj.audiences())) {
+            "JWT-to-SAML exchange is not allowed for this caller, issuer and audience"
+        }
 
         return samlObject(toZonedDateTime(now)) {
             issuer = SAML_ISSUER

@@ -1,8 +1,17 @@
 package no.nav.gandalf.accesstoken
 
+import com.github.tomakehurst.wiremock.client.WireMock.get
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.okJson
+import com.github.tomakehurst.wiremock.client.WireMock.stubFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import com.github.tomakehurst.wiremock.client.WireMock.verify
+import com.nimbusds.jose.JWSAlgorithm
+import com.nimbusds.jose.JWSHeader
+import com.nimbusds.jose.crypto.RSASSASigner
+import com.nimbusds.jose.jwk.JWKSet
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator
+import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
 import io.kotest.assertions.asClue
 import io.kotest.matchers.date.before
@@ -33,7 +42,6 @@ import no.nav.gandalf.utils.getAzureAdOIDC
 import no.nav.gandalf.utils.getDpSamlToken
 import no.nav.gandalf.utils.getIDASelvutstedtSaml
 import no.nav.gandalf.utils.getIDPortenTokenAcrHigh
-import no.nav.gandalf.utils.getIDPortenTokenAcrSubstantial
 import no.nav.gandalf.utils.getMaskinportenToken
 import no.nav.gandalf.utils.getOpenAmAndDPSamlExchangePair
 import no.nav.gandalf.utils.getOpenAmOIDC
@@ -47,11 +55,14 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.fail
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.context.ActiveProfiles
 import java.time.Instant
 import java.time.ZonedDateTime
+import java.util.Date
 
 private const val ACCESS_TOKEN_TYPE = "bearer"
 
@@ -468,34 +479,59 @@ class AccessTokenIssuerTest : SpringBootWireMockSetup() {
         }
     }
 
-    @Test
-    fun `authlevel with new acr idporten-loa-substantial`() {
-        val token = getIDPortenTokenAcrSubstantial()
-        val claims = SignedJWT.parse(token).jwtClaimsSet
-        val saml = issuer.exchangeOidcToSamlToken(token, "serviceUser1", claims.issueTime)
+    @ParameterizedTest
+    @CsvSource("idporten-loa-substantial,3", "idporten-loa-high,4")
+    fun `authorized ID-porten exchange preserves authentication level`(
+        acr: String,
+        expectedLevel: String,
+    ) {
+        val key = RSAKeyGenerator(2048).keyID("test-idporten-$acr").generate()
+        stubFor(get(urlEqualTo(IDPORTEN_JWKS_PATH)).atPriority(1).willReturn(okJson(JWKSet(key.toPublicJWK()).toString())))
+        val now = Instant.now()
+        val claims =
+            JWTClaimsSet
+                .Builder()
+                .issuer("https://test.idporten.no")
+                .subject("test-user")
+                .audience("test-idporten-client")
+                .claim("pid", "00000000000")
+                .claim("acr", acr)
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plusSeconds(600)))
+                .build()
+        val header = JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.keyID).build()
+        val token = SignedJWT(header, claims).apply { sign(RSASSASigner(key)) }
+        val saml = issuer.exchangeOidcToSamlToken(token.serialize(), "serviceUser1", claims.issueTime)
 
         SamlObject().apply { read(saml) }.asClue {
             it.issuer shouldBe "IS02"
-            it.nameID shouldBe "20918697706"
+            it.nameID shouldBe "00000000000"
             it.identType shouldBe "EksternBruker"
-            it.authenticationLevel shouldBe "3"
+            it.authenticationLevel shouldBe expectedLevel
             it.consumerId shouldBe "serviceUser1"
         }
     }
 
+    @ParameterizedTest
+    @CsvSource("srvPDP,unapproved-caller", "srvDatapower,srvPDP")
+    fun `rejects exchange when caller or audience is not authorized`(
+        subject: String,
+        caller: String,
+    ) {
+        val jwt = issuer.issueToken(subject)
+        val exception =
+            assertThrows<IllegalArgumentException> {
+                issuer.exchangeOidcToSamlToken(jwt.serialize(), caller, jwt.jwtClaimsSet.issueTime)
+            }
+        exception.message shouldBe "JWT-to-SAML exchange is not allowed for this caller, issuer and audience"
+    }
+
     @Test
-    fun `authlevel with new acr idporten-loa-high`() {
+    fun `rejects exchange of a signed ID-porten token with no audience`() {
         val token = getIDPortenTokenAcrHigh()
         val claims = SignedJWT.parse(token).jwtClaimsSet
-        val saml = issuer.exchangeOidcToSamlToken(token, "serviceUser1", claims.issueTime)
-
-        SamlObject().apply { read(saml) }.asClue {
-            it.issuer shouldBe "IS02"
-            it.nameID shouldBe "20918697706"
-            it.identType shouldBe "EksternBruker"
-            it.authenticationLevel shouldBe "4"
-            it.consumerId shouldBe "serviceUser1"
-        }
+        val exception = assertThrows<IllegalArgumentException> { issuer.exchangeOidcToSamlToken(token, "serviceUser1", claims.issueTime) }
+        exception.message shouldBe "JWT-to-SAML exchange is not allowed for this caller, issuer and audience"
     }
 
     @Test
@@ -518,7 +554,7 @@ class AccessTokenIssuerTest : SpringBootWireMockSetup() {
 
     @Test
     fun `exchangeOidcToSaml - saml token should be issued 3 seconds into the future`() {
-        val token = issuer.issueToken("foobar").serialize()
+        val token = issuer.issueToken(env.issuerUsername).serialize()
         TestCase.assertNotNull(token)
         val samlToken = issuer.exchangeOidcToSamlToken(token, env.issuerUsername)
         val samlObj = SamlObject()

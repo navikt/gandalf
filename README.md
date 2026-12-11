@@ -54,7 +54,17 @@ The Compose configuration mounts the local LDAP and keystore test resources read
 | OIDC (Issued by TokenX, `This` STS, AzureAD, ID-porten) | SAML | `/rest/v1/sts/token/exchange` |                |
 | SAML token (Issued by STS(Datapower) or `This` STS)     | OIDC | `/rest/v1/sts/token/exchange` |                |
 
-The legacy `POST /rest/v1/sts/token/exchangedifi` endpoint has been removed. Tokens issued directly by ID-porten are accepted only for OIDC-to-SAML exchange at `/rest/v1/sts/token/exchange` and `/rest/v1/sts/ws/samltoken`, not at `/rest/v1/sts/token/validate`. Gandalf does not accept Maskinporten tokens. TokenX support is unchanged.
+The legacy `POST /rest/v1/sts/token/exchangedifi` endpoint has been removed. Tokens issued directly by ID-porten are eligible only for OIDC-to-SAML exchange at `/rest/v1/sts/token/exchange` and `/rest/v1/sts/ws/samltoken`, not at `/rest/v1/sts/token/validate`. Gandalf does not accept Maskinporten tokens.
+
+Both JWT-to-SAML endpoints require an explicit match between the authenticated LDAP caller, the verified JWT issuer, and one of the JWT's audiences. Configure approved combinations in Nais before deploying this change. With no rules configured, all JWT-to-SAML exchanges are denied; standalone validation and SAML-to-JWT exchange are unaffected.
+
+For each rule, configure these environment variables, starting at index `0` and incrementing it for each additional rule:
+
+```text
+APPLICATION_OIDCEXCHANGE_RULES_0_CALLER=example-service-account
+APPLICATION_OIDCEXCHANGE_RULES_0_ISSUER=https://issuer.example
+APPLICATION_OIDCEXCHANGE_RULES_0_AUDIENCE=example-audience
+```
 
 ### Example Request. For more info check out: `../api`
 `../rest/v1/sts/token`
