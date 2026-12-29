@@ -50,7 +50,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
 }
 
-extra["tomcat.version"] = "11.0.25"
+extra["tomcat.version"] = "11.0.29"
 extra["freemarker.version"] = "2.3.35"
 extra["jackson-2-bom.version"] = "2.21.7"
 extra["jackson-bom.version"] = "3.1.7"
