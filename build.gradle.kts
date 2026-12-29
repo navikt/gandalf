@@ -12,7 +12,6 @@ buildscript {
     }
 }
 
-val springSecurity = "7.1.1"
 val snakeYaml = "2.7"
 val mockk = "1.14.11"
 val kotest = "6.2.5"
@@ -55,6 +54,7 @@ extra["tomcat.version"] = "11.0.25"
 extra["freemarker.version"] = "2.3.35"
 extra["jackson-2-bom.version"] = "2.21.7"
 extra["jackson-bom.version"] = "3.1.7"
+extra["spring-security.version"] = "7.1.3"
 
 dependencyManagement {
     dependencies {
@@ -108,7 +108,7 @@ dependencies {
         exclude(group = "com.vaadin.external.google", module = "android-json")
         exclude(module = "junit")
     }
-    testImplementation("org.springframework.security:spring-security-test:$springSecurity")
+    testImplementation("org.springframework.security:spring-security-test")
     testImplementation("org.wiremock:wiremock-jetty12:$wiremockCloud")
     testImplementation("org.apache.httpcomponents.client5:httpclient5:5.6.4")
     testImplementation("org.junit.jupiter:junit-jupiter-api")
